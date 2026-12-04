@@ -1,0 +1,38 @@
+# Local requirements and business data
+/PROJECT_SPEC.md
+/docs/internal/
+/data/
+/model_artifacts/
+/reports/generated/
+/.local/
+
+# Secrets and local configuration
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.pfx
+*.sqlite
+*.sqlite3
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+htmlcov/
+
+# Frontend and build outputs
+node_modules/
+dist/
+build/
+
+# Editors and operating systems
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
