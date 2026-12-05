@@ -39,3 +39,10 @@ NR/RU 检查了交易日、档案追加记录日期、合约键唯一性、价�
 - EIA WTI 历史页 HTTP 200，网页标注上次发布 12-02、下次发布 12-09。仅核到当前批次。最新版本 WTI 使用观测日后 14 天作为假设可用日，只用于敏感性实验。 [EIA WTI](https://www.eia.gov/dnav/pet/hist/RWTCd.htm)
 - 世界银行 12 月 PDF HTTP 200，封面为 12-02，发布博客为 12-03，均指向 2026 年 11 月数据。整段历史仍未获得每期首发值和时间，敏感性实验取月末后 45 天作为假设可用日。 [原始月报](https://thedocs.worldbank.org/en/doc/74e8be41ceb20fa0da750cda2f6b9e4e-0050012026/related/CMO-Pink-Sheet-December-2026.pdf) · [官方博客](https://blogs.worldbank.org/en/opendata/commodity-prices-fell-across-the-board-in-november-pink-sheet)
 - 上期所 10-23 和 11-27 官方库存周报均返回 200，确认表含 RU、NR 仓库及厂库。仓单日报页面返回 200，尝试的 JSON 路径 404，旧入口连接失败。目前只有样本及原始响应，连续周度/日度序列和首发版本待补。库存、仓单及天气暂未进入正式训练。 [11-27 周报](https://www.shfe.com.cn/data/tradedata/future/stockdata/weeklystock_20261127/ZH/all.html) · [仓单日报样例](https://www.shfe.com.cn/reports/tradedata/dailyandweeklydata/?query_date=20261117&query_params=dailystock)
+
+## 2026-12-05 追加因子档案
+
+- 按交易日历请求 481 份上期所报表，规范化合计 8,586 行、14 序列。RU、NR 各取得 295 周库存与仓单，覆盖 2020-01-03 至 2026-12-04；355 个候选周中有 60 周缺报或未通过日期/格式校验。12-04 库存分别为 53,874 吨、4,535 吨。另取得两品种各 63 个交易日的日仓单，12-04 分别为 36,820 吨、3,628 吨。
+- Brent 1,751 条，WTI 1,730 条，均至 12-01。ECB 美元兑人民币和泰铢各 1,776 条，至 12-04。World Bank TSR20 和 RSS3 各 83 月，至 2026-11。各源观测时刻、来源 URL、入库时间和哈希另存长表及快照。
+- 得到的 246 个周报源站更新时间不能证明历史逐期首发，其余也没有可验证修订档案。严格回测暂不接入；历史诊断分别用库存次日、油价 14 日及胶价月末后 45 日等滞后假设。
+- 30 天全因子在 2025/2026 历史折相对 Naive 的 MAE 改善为 +1.55%/+16.41%。60 天为 −2.98%/+16.91%，90 天为 +9.41%/−56.90%。因此 90 天全因子不升为采用模型。SGX 连续行情、进出口及产区多点气象仍需归档与发布时间证据。

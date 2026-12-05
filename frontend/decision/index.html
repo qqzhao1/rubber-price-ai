@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:,">
+<title>天然橡胶采购工作台</title>
+<link rel="stylesheet" href="/dashboard.css">
+<script src="/dashboard.js" defer></script>
+</head>
+<body>
+<div class="shell">
+<aside>
+  <div class="brand"><span class="mark" aria-hidden="true">R</span><div><strong>橡胶采购</strong><small>市场与成本工作台</small></div></div>
+  <nav aria-label="工作台页面">
+    <button type="button" data-page="overview" aria-current="page">市场总览</button>
+    <button type="button" data-page="lab">模型回测</button>
+    <button type="button" data-page="factors">外部因素</button>
+    <button type="button" data-page="cost">采购成本</button>
+    <button type="button" data-page="forward">前瞻跟踪</button>
+  </nav>
+  <div class="side-note">10CV 价格映射<br><strong>等待企业报价校准</strong><a id="quote-link" href="/files/quote.csv" hidden>下载报价导入模板</a></div>
+</aside>
+<main>
+  <header class="header">
+    <div><div class="context">制造业原材料 / 天然橡胶</div><h1 id="page-title">市场总览</h1></div>
+    <div id="timestamp" class="timestamp">正在读取交易所快照</div>
+  </header>
+  <p id="loading" role="status">正在连接本地结果服务</p>
+  <section id="overview" class="page" hidden aria-labelledby="page-title">
+    <div class="market-grid" id="markets"></div>
+    <div class="overview-grid">
+      <article class="card">
+        <div class="card-head"><div><h2>市场趋势</h2><p>历史官方结算与未来参考估算</p></div>
+        <label>品种<select id="product"><option value="nr">NR · 20 号胶</option><option value="ru">RU · 天然橡胶</option></select></label></div>
+        <div class="chart-wrap"><canvas id="market-chart" role="img" aria-label="历史所选合约结算和未来参考价格节点"></canvas></div>
+        <div class="legend"><span class="actual">历史所选合约结算</span><span class="pred" id="chart-method">指数映射估算</span></div>
+        <p class="small">历史合约切换时价位可跳变。未来虚线连接五个预测期限。</p>
+      </article>
+      <article class="card risk-card">
+        <div class="card-head"><div><h2>中期上涨风险</h2><p>方向概率与前瞻状态</p></div></div>
+        <div id="risk"></div>
+        <p class="small">以 ±1% 判定上涨、下跌与震荡。持续收集到期结果用于验收。</p>
+      </article>
+    </div>
+    <article class="card">
+      <div class="card-head"><div><h2>未来参考价格</h2><p>当期实际结算乘以预测指数相对变化</p></div><label>价格口径<select id="target">
+      <option value="index_endpoint">到期指数映射</option><option value="index_mean">周期均值映射</option>
+      <option value="selected_settlement_cny_t">所选合约直接预测</option></select></label><label>模型<select id="model"></select></label>
+      <a class="button" href="/artifacts/price/market_reference.csv" download>下载 CSV</a></div>
+      <div class="scroll"><table id="price-table"><thead><tr><th>期限</th><th>到期日</th><th>模型</th><th>元/吨</th><th>涨跌</th><th>P10 / P50 / P90</th><th>状态</th></tr></thead><tbody></tbody></table></div>
+    </article>
+  </section>
+  <section id="lab" class="page" hidden>
+    <article class="card"><div class="card-head"><div><h2>市场价格水平对比</h2><p>同起点、同目标所选合约，按人民币/吨的 MAE 比较</p></div>
+      <label>品种<select id="lab-product"><option>NR</option><option>RU</option></select></label>
+      <label>历史折<select id="lab-year"><option>2026</option><option>2025</option></select></label>
+      <label>期限<select id="lab-h"><option>30</option><option>60</option><option>90</option><option>14</option><option>7</option></select></label></div>
+      <div class="scroll"><table id="lab-table"><thead><tr><th>方法</th><th>模型</th><th>样本</th><th>换月</th><th>MAE</th><th>RMSE</th><th>较持平</th></tr></thead><tbody></tbody></table></div>
+      <div class="links"><a href="/artifacts/nr/index.html">浏览 NR 各模型图表</a><a href="/artifacts/nested/metrics.csv" download>下载 NR/RU 嵌套指标</a><a href="/artifacts/price/paired_settlement_predictions.csv" download>下载配对预测</a><a id="model-path-link" hidden>多步路径 CSV</a></div>
+    </article>
+    <article class="card" id="ru-chart-card" hidden><div class="card-head"><div><h2>逐模型回放与未来图</h2><p>按上方品种和期限筛选</p></div><label>口径<select id="chart-target">
+      <option value="index_endpoint">到期收益指数</option><option value="index_mean">期间均值</option>
+      <option value="selected_settlement_cny_t">所选合约结算价</option></select></label><label>模型<select id="chart-family"></select></label></div>
+      <div class="links"><a id="replay-png">历史回放 PNG</a><a id="replay-svg">历史回放 SVG</a>
+      <a id="latest-png">未来趋势 PNG</a><a id="latest-svg">未来趋势 SVG</a></div></article>
+    <article class="card" id="midterm-card" hidden><div class="card-head"><div><h2>中期模型实验</h2><p>滚动历史回放结果</p></div></div><div class="scroll" id="midterm-output"></div></article>
+    <article class="card" id="calibration-card" hidden><div class="card-head"><div><h2>中期区间校准</h2>
+    <p>历史覆盖、区间宽度与区间分数</p></div><a href="/artifacts/calibration/interval_trial.svg" class="button">查看矢量图</a></div>
+    <div class="scroll" id="calibration-output"></div></article>
+  </section>
+  <section id="factors" class="page" hidden>
+    <article class="card"><div class="card-head"><div><h2>因子数据状态</h2><p>采集覆盖与首发时间核验</p></div>
+      <a class="button" href="/files/factors.csv" id="factors-link" hidden>下载状态</a></div>
+      <div id="factor-output" class="scroll"></div>
+    </article>
+    <article class="card" id="factor-replay-card" hidden><div class="card-head"><div><h2>因子增量与消融</h2>
+    <p>采用滞后假设的历史诊断</p></div></div><div id="factor-replay-output" class="scroll"></div></article>
+  </section>
+  <section id="cost" class="page" hidden>
+    <article class="card"><div class="card-head"><div><h2>采购成本敏感性</h2><p>数量和假设涨跌幅可调，初始输入仅用于说明</p></div></div>
+    <div class="cost-grid"><label>参考结算（元/吨）<input id="cost-price" type="number" min="0" step="0.01"></label>
+      <label>情景数量（吨）<input id="cost-volume" type="number" value="100" min="0" step="0.01"></label>
+      <label>自定义涨跌（%）<input id="cost-change" type="number" value="3" min="-99.99" step="0.01"></label>
+      <label>NR 分位数情景<select id="cost-h"><option>30</option><option>60</option><option>90</option><option>14</option><option>7</option></select></label>
+    </div>
+    <div class="scroll"><table id="cost-table"><thead><tr><th>情景</th><th>参考价（元/吨）</th><th>参考成本（元）</th><th>较基础成本变化（元）</th></tr></thead><tbody></tbody></table></div>
+    <p class="small">期货市场锚点 × 情景数量。税费、运费、库存持有和合同条款另行计入。</p></article>
+    <article class="card" id="sim-card" hidden><div class="card-head"><div><h2>采购策略历史模拟</h2><p>真实市场价格与演示业务假设</p></div><a href="/files/simulation.csv" download>下载模拟指标</a></div>
+    <div id="simulation-output" class="scroll"></div></article>
+  </section>
+  <section id="forward" class="page" hidden>
+    <div class="market-grid" id="ledger-counts"></div>
+    <article class="card"><div class="card-head"><div><h2>前瞻预测台账</h2><p>原预测锁定，到期后单独保存官方实际结果</p></div><a class="button" href="/files/ledger.csv" download>下载台账</a></div>
+      <div class="scroll"><table id="ledger-table"><thead><tr><th>日期</th><th>到期</th><th>模型</th><th>版本</th><th>评价状态</th><th>实际指数</th></tr></thead><tbody></tbody></table></div>
+    </article>
+  </section>
+</main>
+</div>
+</body></html>

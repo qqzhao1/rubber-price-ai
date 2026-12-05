@@ -7,3 +7,6 @@
 - 上期所天然橡胶 VMD–BiGRU 应用研究（Applied Soft Computing），用于短期价格预测。后续如果实现，应在滚动起点单独分解、检查重构，按近端与中期分别比较。当前先实测成本更低的 Ridge、LightGBM 和等权融合。 [出版原文](https://www.sciencedirect.com/science/article/pii/S1568494619305204)
 
 代码使用已锁版本的 sklearn、LightGBM、statsmodels 和 pandas。开源代码候选见 [架构记录](architecture.md)，上表方法保持独立实现。文献里的跨市场时段、预测周期或误差值未直接用于采购模型排名。
+
+- Souhaib Ben Taieb 与 Rob Hyndman（2014，ICML）研究单步递归与分期限直接预测的误差权衡。本项目递归路径与直接预测按同起点、同目标日分别评价。论文的提升方法和结果未用于直接替换现行模型。 [Boosting multi-step autoregressive forecasts](https://proceedings.mlr.press/v32/taieb14.html)
+- Rob J Hyndman 与 George Athanasopoulos 的教材给出滚动预测起点、基准模型及区间评估实例。本轮用相同折的同一真值比较映射、直接预测和持平，用覆盖、宽度及区间分数共同评价。 [Forecasting: Principles and Practice](https://otexts.robjhyndman.com/fpp3/toolbox.html)

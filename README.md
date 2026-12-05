@@ -72,3 +72,18 @@ python -m backend.backtesting.ledger --db data/forward/nr.sqlite3 --export data/
 正式重跑请指定新的输出目录，前瞻签发命令会拒绝已到期节点。正在运行的交易日用更新且完整的官方日结快照，回填必须有对应日报发布时刻。看板连接当前文件结果，任务调度等待部署。业务结论见 [采购监测](docs/business_validation_20261205.md)。
 
 新版预测可通过独立的 --live-fx 参数接收新采集的 ECB 快照，只影响签发时点，不改写历史回放。
+
+## 企业阶段工作台及新实验
+
+在已生成上一轮 NR/RU 快照的仓库根目录运行以下命令。参考价结果、因子和校准的输出路径必须为新的目录。首次运行列出的历史快照和现有台账已经保存在本机。切换到同日重跑时，保留原签发时间与原记录。
+
+```powershell
+python -m backend.backtesting.reference_price --business data/backtests/nr_business_live_20261205 --nested data/backtests/nr_ru_nested_20261205 --delivery data/backtests/nr_ru_delivery_20261205 --out data/backtests/market_reference_20261205 --ledger-db data/forward/nr.sqlite3 --ledger-export data/forward/prediction_ledger.csv
+python -m scripts.collect_inventory_and_macro --tape data/clean/exchange_contracts_20261204.csv --start 2020-01-01 --through 2026-12-04 --daily-start 2026-09-01 --cache data/raw/driver_archive_20261205 --out data/clean/driver_archive_20261205 --workers 6
+python -m scripts.replay_inventory_sensitivity --run data/backtests/nr_20261203 --input data/clean/exchange_contracts_20261203.csv --fx data/clean/factors_20261203/usd_cny.csv --observations data/clean/driver_archive_20261205/observations.csv --out data/backtests/nr_factor_sensitivity_20261205
+python -m backend.backtesting.calibration_trial --validation data/backtests/nr_20261203/validation_predictions.csv --business data/backtests/nr_business_live_20261205 --out data/backtests/nr_calibration_20261205
+python -m scripts.decision_cycle --db data/forward/nr.sqlite3 --market data/backtests/nr_business_live_20261205/market_series.csv --manifest data/clean/exchange_contracts_20261204.sources.json --reference data/backtests/market_reference_20261205 --report data/backtests/market_reference_20261205/enterprise_report.md --export data/forward/prediction_ledger.csv --metrics data/forward/rolling_metrics.csv
+python -m backend.dashboard --reference data/backtests/market_reference_20261205 --business data/backtests/nr_business_live_20261205 --nested data/backtests/nr_ru_nested_20261205 --delivery data/backtests/nr_ru_delivery_20261205 --ledger data/forward/prediction_ledger.csv --factor-metrics data/clean/driver_archive_20261205/coverage.csv --factor-replay data/backtests/nr_factor_sensitivity_20261205/metrics.csv --calibration data/backtests/nr_calibration_20261205
+```
+
+工作台地址为 [本机采购工作台](http://127.0.0.1:8765)。服务监听本机，目录限制见 `backend/dashboard.py`。期货结算、指数映射参考价、到期所选合约直接预测及 10CV 企业采购价各有独立口径。可在工作台下载逐模型历史和未来 PNG/SVG。已有授权人员在部署或定时调用前，应配置官方快照更新与企业访问控制。 [企业阶段验收](docs/enterprise_release_20261205.md)
