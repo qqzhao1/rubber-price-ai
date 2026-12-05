@@ -3,6 +3,7 @@
 import argparse
 from datetime import datetime, timezone
 import json
+from math import isfinite
 from pathlib import Path
 import sqlite3
 
@@ -58,6 +59,24 @@ def render_report(reference, ledger_rows):
     return "\n".join(lines)
 
 
+def cost_scenarios(reference, tons, custom_pct):
+    if not isfinite(tons) or tons <= 0 or not isfinite(custom_pct) or custom_pct <= -100:
+        raise ValueError("Positive purchase volume and a scenario above -100% are required")
+    data = pd.read_csv(reference / "market_reference.csv")
+    current = data.loc[data["status"].eq("adopted_observation")].sort_values("horizon_days")
+    anchor = current["anchor_settle"].iat[0]
+    scenarios = [(f"change_{pct:+g}pct", None, anchor * (1 + pct / 100)) for pct in (-10, -5, 0, 3, 5, 10)]
+    scenarios.append(("custom_change", None, anchor * (1 + custom_pct / 100)))
+    for row in current.itertuples():
+        scenarios.extend([("p10", row.horizon_days, row.p10_reference_cny_t),
+                          ("p50", row.horizon_days, row.p50_reference_cny_t),
+                          ("p90", row.horizon_days, row.p90_reference_cny_t)])
+    out = pd.DataFrame(scenarios, columns=["scenario", "horizon_days", "price_cny_t"])
+    return out.assign(assumed_tons=tons, base_price_cny_t=anchor, scenario_cost_cny=out["price_cny_t"] * tons,
+                      change_cny=(out["price_cny_t"] - anchor) * tons,
+                      basis="NR index-mapped reference; excludes taxes, delivery, and holding")
+
+
 def advance(db_path, market_path, manifest, reference, report, export, metrics, now):
     market = pd.read_csv(market_path, parse_dates=["date"]).set_index("date")["nr_index"]
     document = json.loads(manifest.read_bytes())
@@ -81,5 +100,23 @@ if __name__ == "__main__":
         sub.add_argument(f"--{name}", type=Path, required=True)
     sub.add_argument("--export", type=Path)
     sub.add_argument("--metrics", type=Path)
+    sub.add_argument("--cost-csv", type=Path)
+    sub.add_argument("--strategy-metrics", type=Path)
+    sub.add_argument("--tons", type=float, default=100, help="Demonstration quantity")
+    sub.add_argument("--change", type=float, default=3, help="Custom percentage price move")
     a = sub.parse_args()
+    scenarios = cost_scenarios(a.reference, a.tons, a.change) if a.cost_csv else None
     advance(a.db, a.market, a.manifest, a.reference, a.report, a.export, a.metrics, datetime.now(timezone.utc))
+    if a.cost_csv:
+        scenarios.to_csv(a.cost_csv, index=False, float_format="%.2f")
+    if a.strategy_metrics:
+        strategies = pd.read_csv(a.strategy_metrics)
+        lines = ["", "### 采购策略情景回放", "",
+                 "使用官方 NR 所选合约结算和明确的演示库存/需求。企业实际采购节省尚待验证。", "",
+                 "| 策略 | 模拟总成本（元） | 相对固定周期 | 生产保障率 |",
+                 "| --- | ---: | ---: | ---: |"]
+        for row in strategies.itertuples():
+            lines.append(f"| {row.policy} | {row.scenario_cost_cny:,.2f} | "
+                         f"{row.change_vs_fixed_pct:+.2f}% | {row.service_pct:.1f}% |")
+        with a.report.open("a", encoding="utf-8") as destination:
+            destination.write("\n".join(lines) + "\n")

@@ -44,6 +44,8 @@ def overview(options):
             "midterm_metrics": optional_csv(options.midterm_metrics),
             "midterm_path": optional_csv(options.midterm_path),
             "midterm_path_file": options.midterm_path.name if options.midterm_path else None,
+            "recursive_chart": bool(options.midterm_path and (options.midterm_path.parent / "recursive_90day.svg").is_file()),
+            "simulation_chart": bool(options.simulation and (options.simulation.parent / "policy_comparison.svg").is_file()),
             "external_factors": optional_csv(options.factor_metrics),
             "factor_replay": optional_csv(options.factor_replay),
             "calibration": optional_csv(options.calibration / "interval_metrics.csv" if options.calibration else None),
@@ -67,7 +69,9 @@ def safe_artifact(root, tail):
 
 def make_handler(options):
     mounts = {"nr": options.business, "nested": options.nested, "price": options.reference,
-              "model": options.midterm_path.parent if options.midterm_path else None, "delivery": options.delivery, "calibration": options.calibration}
+              "model": options.midterm_path.parent if options.midterm_path else None, "delivery": options.delivery, "calibration": options.calibration,
+              "simulation": options.simulation.parent if options.simulation else None,
+              "factor": options.factor_replay.parent if options.factor_replay else None}
     file_links = {"ledger.csv": options.ledger, "quote.csv": options.quote_template,
                   "simulation.csv": options.simulation, "factors.csv": options.factor_metrics}
     assets = {"/": "index.html", "/dashboard.js": "dashboard.js", "/dashboard.css": "dashboard.css"}

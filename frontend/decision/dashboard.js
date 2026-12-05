@@ -227,6 +227,10 @@ async function init() {
       byId("midterm-card").hidden=false;
       mini("midterm-output",source.midterm_metrics);
     }
+    if (source.recursive_chart) {
+      byId("recursive-chart").src="/artifacts/model/recursive_90day.svg";
+      byId("recursive-chart").hidden=false;
+    }
     if (source.midterm_path.length && source.midterm_path_file) {
       byId("model-path-link").hidden=false;
       byId("model-path-link").href="/artifacts/model/"+source.midterm_path_file;
@@ -235,7 +239,13 @@ async function init() {
     mini("factor-output",source.external_factors);
     if (source.simulation.length) {
       byId("sim-card").hidden=false;
-      mini("simulation-output",source.simulation);
+      mini("simulation-output",source.simulation.map((r)=>({"策略":r.policy,"交易日":r.sessions,
+        "模拟总成本（元）":r.scenario_cost_cny,"较固定周期（%）":r.change_vs_fixed_pct,
+        "保障率（%）":r.service_pct,"平均库存（吨）":r.average_stock_tons})));
+      if (source.simulation_chart) {
+        byId("policy-chart").src="/artifacts/simulation/policy_comparison.svg";
+        byId("policy-chart").hidden=false;
+      }
     }
     byId("ru-chart-card").hidden=!source.capabilities.delivery;
     if (source.calibration.length) {

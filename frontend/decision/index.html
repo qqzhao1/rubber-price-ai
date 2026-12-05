@@ -64,7 +64,7 @@
       <option value="selected_settlement_cny_t">所选合约结算价</option></select></label><label>模型<select id="chart-family"></select></label></div>
       <div class="links"><a id="replay-png">历史回放 PNG</a><a id="replay-svg">历史回放 SVG</a>
       <a id="latest-png">未来趋势 PNG</a><a id="latest-svg">未来趋势 SVG</a></div></article>
-    <article class="card" id="midterm-card" hidden><div class="card-head"><div><h2>中期模型实验</h2><p>滚动历史回放结果</p></div></div><div class="scroll" id="midterm-output"></div></article>
+    <article class="card" id="midterm-card" hidden><div class="card-head"><div><h2>中期模型实验</h2><p>滚动历史回放结果</p></div></div><div class="scroll" id="midterm-output"></div><img id="recursive-chart" class="artifact-chart" alt="递归未来 90 天趋势" hidden></article>
     <article class="card" id="calibration-card" hidden><div class="card-head"><div><h2>中期区间校准</h2>
     <p>历史覆盖、区间宽度与区间分数</p></div><a href="/artifacts/calibration/interval_trial.svg" class="button">查看矢量图</a></div>
     <div class="scroll" id="calibration-output"></div></article>
@@ -75,10 +75,10 @@
       <div id="factor-output" class="scroll"></div>
     </article>
     <article class="card" id="factor-replay-card" hidden><div class="card-head"><div><h2>因子增量与消融</h2>
-    <p>采用滞后假设的历史诊断</p></div></div><div id="factor-replay-output" class="scroll"></div></article>
+    <p>采用滞后假设的历史诊断</p></div><a class="button" href="/artifacts/factor/nr_external_factor_ablation.svg">查看因子图</a></div><div id="factor-replay-output" class="scroll"></div></article>
   </section>
   <section id="cost" class="page" hidden>
-    <article class="card"><div class="card-head"><div><h2>采购成本敏感性</h2><p>数量和假设涨跌幅可调，初始输入仅用于说明</p></div></div>
+    <article class="card"><div class="card-head"><div><h2>采购成本敏感性</h2><p>数量和假设涨跌幅可调，初始输入仅用于说明</p></div><a class="button" href="/artifacts/price/cost_scenarios.csv" download>下载成本情景示例</a></div>
     <div class="cost-grid"><label>参考结算（元/吨）<input id="cost-price" type="number" min="0" step="0.01"></label>
       <label>情景数量（吨）<input id="cost-volume" type="number" value="100" min="0" step="0.01"></label>
       <label>自定义涨跌（%）<input id="cost-change" type="number" value="3" min="-99.99" step="0.01"></label>
@@ -87,7 +87,7 @@
     <div class="scroll"><table id="cost-table"><thead><tr><th>情景</th><th>参考价（元/吨）</th><th>参考成本（元）</th><th>较基础成本变化（元）</th></tr></thead><tbody></tbody></table></div>
     <p class="small">期货市场锚点 × 情景数量。税费、运费、库存持有和合同条款另行计入。</p></article>
     <article class="card" id="sim-card" hidden><div class="card-head"><div><h2>采购策略历史模拟</h2><p>真实市场价格与演示业务假设</p></div><a href="/files/simulation.csv" download>下载模拟指标</a></div>
-    <div id="simulation-output" class="scroll"></div></article>
+    <div id="simulation-output" class="scroll"></div><img id="policy-chart" class="artifact-chart" alt="各采购策略成本情景" hidden></article>
   </section>
   <section id="forward" class="page" hidden>
     <div class="market-grid" id="ledger-counts"></div>

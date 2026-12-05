@@ -87,3 +87,15 @@ python -m backend.dashboard --reference data/backtests/market_reference_20261205
 ```
 
 工作台地址为 [本机采购工作台](http://127.0.0.1:8765)。服务监听本机，目录限制见 `backend/dashboard.py`。期货结算、指数映射参考价、到期所选合约直接预测及 10CV 企业采购价各有独立口径。可在工作台下载逐模型历史和未来 PNG/SVG。已有授权人员在部署或定时调用前，应配置官方快照更新与企业访问控制。 [企业阶段验收](docs/enterprise_release_20261205.md)
+
+### 递归路径、采购策略与完整工作台
+
+```powershell
+python -m backend.backtesting.recursive_path --market data/backtests/nr_business_live_20261205/market_series.csv --out data/backtests/nr_recursive_path_20261205
+python -m backend.procurement --market data/backtests/nr_business_live_20261205/market_series.csv --predictions data/backtests/nr_ru_nested_20261205/predictions.csv --out data/backtests/procurement_scenarios_20261205
+python -m scripts.decision_cycle --db data/forward/nr.sqlite3 --market data/backtests/nr_business_live_20261205/market_series.csv --manifest data/clean/exchange_contracts_20261204.sources.json --reference data/backtests/market_reference_20261205 --report data/backtests/market_reference_20261205/enterprise_report.md --export data/forward/prediction_ledger.csv --metrics data/forward/rolling_metrics.csv --cost-csv data/backtests/market_reference_20261205/cost_scenarios.csv --strategy-metrics data/backtests/procurement_scenarios_20261205/metrics.csv --tons 100 --change 3
+python -m backend.dashboard --reference data/backtests/market_reference_20261205 --business data/backtests/nr_business_live_20261205 --nested data/backtests/nr_ru_nested_20261205 --delivery data/backtests/nr_ru_delivery_20261205 --ledger data/forward/prediction_ledger.csv --factor-metrics data/clean/driver_archive_20261205/coverage.csv --factor-replay data/backtests/nr_factor_sensitivity_20261205/metrics.csv --calibration data/backtests/nr_calibration_20261205 --midterm-metrics data/backtests/nr_recursive_path_20261205/metrics.csv --midterm-path data/backtests/nr_recursive_path_20261205/future_paths.csv --simulation data/backtests/procurement_scenarios_20261205/metrics.csv --quote-template templates/10cv_quotes.csv
+python -m unittest discover -s tests -v
+```
+
+递归输出逐自然日生成。历史非交易日沿用最后一个结算，未来周末延续前一日，其他日期的预测是模型路径。采购回放采用 4 吨/交易日、3 个交易日交期等演示假设，并另列期末库存估值调整。空白 10CV 模板预留业务口径，填完后请保存到忽略目录 `data/` 中。
