@@ -55,3 +55,20 @@ python -m scripts.plot_backtest data/backtests/nr_20261203
 | `actual_vs_forecast.png`、`algorithm_mae_30d.png`、`horizon_skill_heatmap.png` | 实际与预测曲线、算法对比、期限热力图 |
 
 详细口径与结果见 [回测规范](docs/backtest_protocol.md)、[选型报告](docs/model_selection.md) 和 [数据源审计](docs/data_source_audit.md)。`PROJECT_SPEC.md` 采用本地完整版本。团队可从 README、TASKS 和 PROGRESS 查阅公开开发文档。
+## 采购图表、区间与前瞻台账
+
+2026-12-05 实跑保存在 `data/backtests/nr_business_live_20261205/`，打开 `index.html` 可选择 16 个模型和五个期限。新增 NR/RU 嵌套实验保存在 `data/backtests/nr_ru_nested_20261205/`，相应未来预测及图在 `data/backtests/nr_ru_delivery_20261205/`。原始实验 `nr_20261203` 用作参数与历史快照依据。
+
+```powershell
+python -m scripts.extend_exchange_data --base data/clean/exchange_contracts_20261203.csv --sessions 2026-12-04 --cache data/raw/daily_20261204 --out data/clean/exchange_contracts_20261204.csv
+python -m backend.backtesting.business_run --run data/backtests/nr_20261203 --input data/clean/exchange_contracts_20261203.csv --fx data/clean/factors_20261203/usd_cny.csv --live-input data/clean/exchange_contracts_20261204.csv --out data/backtests/nr_business_live_20261205
+python -m backend.backtesting.multifactor --run data/backtests/nr_20261203 --input data/clean/exchange_contracts_20261203.csv --fx data/clean/factors_20261203/usd_cny.csv --wti data/clean/factors_20261203/wti.csv --tsr20 data/clean/pink_20261204/tsr20.csv --out data/backtests/nr_ru_nested_20261205
+python -m backend.backtesting.market_delivery --run data/backtests/nr_20261203 --input data/clean/exchange_contracts_20261203.csv --live-input data/clean/exchange_contracts_20261204.csv --fx data/clean/factors_20261203/usd_cny.csv --wti data/clean/factors_20261203/wti.csv --tsr20 data/clean/pink_20261204/tsr20.csv --nested data/backtests/nr_ru_nested_20261205 --out data/backtests/nr_ru_delivery_20261205
+python -m backend.backtesting.ledger --db data/forward/nr.sqlite3 --export data/forward/prediction_ledger.csv record --run data/backtests/nr_business_live_20261205 --version nr-v1-adaptive
+python -m scripts.nr_publications data/clean/exchange_contracts_20261204.sources.json data/forward/nr_publications.csv
+python -m backend.backtesting.ledger --db data/forward/nr.sqlite3 --export data/forward/prediction_ledger.csv --metrics data/forward/rolling_metrics.csv settle --index data/backtests/nr_business_live_20261205/market_series.csv --published data/forward/nr_publications.csv
+```
+
+正式重跑请指定新的输出目录，前瞻签发命令会拒绝已到期节点。正在运行的交易日用更新且完整的官方日结快照，回填必须有对应日报发布时刻。看板连接当前文件结果，任务调度等待部署。业务结论见 [采购监测](docs/business_validation_20261205.md)。
+
+新版预测可通过独立的 --live-fx 参数接收新采集的 ECB 快照，只影响签发时点，不改写历史回放。

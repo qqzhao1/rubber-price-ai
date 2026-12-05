@@ -33,3 +33,9 @@
 | 橡胶进出口 | Comtrade 预览多期请求返回 400，改为单月后中国 2025-11 进口 HS 4001/400122 各返回 HTTP 200、0 行 | 月度，数量及货值取决于字段。空响应不代表没有进口。备选为中国海关及 VRA 统计，需核验发布时点、访问权限和商品编码。 [Comtrade 样例请求](https://comtradeapi.un.org/public/v1/preview/C/M/HS?period=202511&reporterCode=156&cmdCode=4001&flowCode=M&partnerCode=0) |
 
 NR/RU 检查了交易日、档案追加记录日期、合约键唯一性、价格正值和成交/持仓量非负。连续收益指数作为本轮预测目标，原因是日度、口径可追溯、起止覆盖明确，支持五种自然日期限。月度橡胶报价可覆盖更早年份，但无法提供同口径的 7/14 天实测标签。
+## 2026-12-05 更新
+
+- INE/SHFE 2026-12-04 官方日报均返回 200，已追加 22 条记录。估算期限结构时，每日取非交割月、持仓为正的第一和第三近月，用两者对数结算价比除以交割月份距离。另保留原始所选合约和价差。 [上期能源日报](https://www.ine.cn/data/tradedata/future/dailydata/kx20261204.dat) · [上期所日报](https://www.shfe.com.cn/data/tradedata/future/dailydata/kx20261204.dat)
+- EIA WTI 历史页 HTTP 200，网页标注上次发布 12-02、下次发布 12-09。仅核到当前批次。最新版本 WTI 使用观测日后 14 天作为假设可用日，只用于敏感性实验。 [EIA WTI](https://www.eia.gov/dnav/pet/hist/RWTCd.htm)
+- 世界银行 12 月 PDF HTTP 200，封面为 12-02，发布博客为 12-03，均指向 2026 年 11 月数据。整段历史仍未获得每期首发值和时间，敏感性实验取月末后 45 天作为假设可用日。 [原始月报](https://thedocs.worldbank.org/en/doc/74e8be41ceb20fa0da750cda2f6b9e4e-0050012026/related/CMO-Pink-Sheet-December-2026.pdf) · [官方博客](https://blogs.worldbank.org/en/opendata/commodity-prices-fell-across-the-board-in-november-pink-sheet)
+- 上期所 10-23 和 11-27 官方库存周报均返回 200，确认表含 RU、NR 仓库及厂库。仓单日报页面返回 200，尝试的 JSON 路径 404，旧入口连接失败。目前只有样本及原始响应，连续周度/日度序列和首发版本待补。库存、仓单及天气暂未进入正式训练。 [11-27 周报](https://www.shfe.com.cn/data/tradedata/future/stockdata/weeklystock_20261127/ZH/all.html) · [仓单日报样例](https://www.shfe.com.cn/reports/tradedata/dailyandweeklydata/?query_date=20261117&query_params=dailystock)

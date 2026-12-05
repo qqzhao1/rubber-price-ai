@@ -1,0 +1,9 @@
+# 技术方法依据
+
+- Chen Xu、Yao Xie（2021，ICML），*Conformal prediction interval for dynamic time-series*。以连续预测残差构建顺序区间。论文覆盖时间序列数据和区间有效性，与本项目的 NR 品级、时间尺度和采样频率不同。借鉴只使用已完成样本估计风险，当前使用较轻量的滚动残差方法。 [PMLR 原文](https://proceedings.mlr.press/v139/xu21h.html)
+- Isaac Gibbs、Emmanuel Candès（2021，NeurIPS），*Adaptive Conformal Inference Under Distribution Shift*。研究在线覆盖率及分布漂移。采用已到期的误差回馈调整分位水平，并按起点波动率标准化。长周期标签存在延迟及重叠，本轮仅按历史观测覆盖评估。 [NeurIPS 原文](https://papers.neurips.cc/paper/2021/hash/0d441de75945e5acbc865406fc9a2559-Abstract.html)
+- Chen Xu、Hanyang Jiang、Yao Xie（2023，ICML），*Sequential Predictive Conformal Inference for Time Series*。研究用序列依赖改进条件分位数预测，当前保留为可与自适应区间比较的方案。 [PMLR 原文](https://proceedings.mlr.press/v202/xu23r.html)
+- 中国及泰国橡胶市场油价传导研究（2026，Economies）。官方全文列出原油、合成胶、可交割库存、汇率和汽车等解释变量。该研究使用另一套期间与识别方法。本项目先做 WTI 与月度 TSR20 增量敏感性，合成胶及库存等待连续且有发布日期的历史。 [出版原文](https://www.mdpi.com/2227-7099/14/6/222)
+- 上期所天然橡胶 VMD–BiGRU 应用研究（Applied Soft Computing），用于短期价格预测。后续如果实现，应在滚动起点单独分解、检查重构，按近端与中期分别比较。当前先实测成本更低的 Ridge、LightGBM 和等权融合。 [出版原文](https://www.sciencedirect.com/science/article/pii/S1568494619305204)
+
+代码使用已锁版本的 sklearn、LightGBM、statsmodels 和 pandas。开源代码候选见 [架构记录](architecture.md)，上表方法保持独立实现。文献里的跨市场时段、预测周期或误差值未直接用于采购模型排名。
