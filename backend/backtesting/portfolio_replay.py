@@ -132,6 +132,23 @@ def render(archive, nodes, directory):
         save(fig, f"{role}_future")
 
 
+def issue(nested, delivery, out, *, charts=True):
+    history = shape(pd.read_csv(nested / "predictions.csv"))
+    current = shape(pd.read_csv(delivery / "future_nodes.csv"))
+    future, replay, metrics, judgments = evaluate(history, current)
+    out.mkdir(parents=True, exist_ok=False)
+    future.to_csv(out / "future_nodes.csv", index=False)
+    replay.to_csv(out / "replay_predictions.csv", index=False)
+    metrics.to_csv(out / "metrics.csv", index=False)
+    (out / "selection.json").write_text(json.dumps({"choices": judgments, "fusion_members": MEMBERS,
+        "scope": "NR endpoint retrospective replay from real archived fitted models", "signed": False},
+        ensure_ascii=False, indent=2), encoding="utf-8")
+    if charts:
+        render(replay, future, out / "plots")
+    print(f"{len(replay)} predictions and {len(future)} future nodes\n")
+    print(metrics.round(3).to_string(index=False))
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--nested", type=Path, required=True)
@@ -143,19 +160,7 @@ def main():
         render(pd.read_csv(options.out / "replay_predictions.csv"), pd.read_csv(options.out / "future_nodes.csv"),
                options.out / "plots")
         return
-    history = shape(pd.read_csv(options.nested / "predictions.csv"))
-    current = shape(pd.read_csv(options.delivery / "future_nodes.csv"))
-    future, replay, metrics, judgments = evaluate(history, current)
-    options.out.mkdir(parents=True, exist_ok=False)
-    future.to_csv(options.out / "future_nodes.csv", index=False)
-    replay.to_csv(options.out / "replay_predictions.csv", index=False)
-    metrics.to_csv(options.out / "metrics.csv", index=False)
-    (options.out / "selection.json").write_text(json.dumps({"choices": judgments, "fusion_members": MEMBERS,
-        "scope": "NR endpoint retrospective replay from real archived fitted models", "signed": False},
-        ensure_ascii=False, indent=2), encoding="utf-8")
-    render(replay, future, options.out / "plots")
-    print(f"{len(replay)} predictions and {len(future)} future nodes\n")
-    print(metrics.round(3).to_string(index=False))
+    issue(options.nested, options.delivery, options.out)
 
 
 if __name__ == "__main__":

@@ -7,6 +7,7 @@
 <title>天然橡胶采购工作台</title>
 <link rel="stylesheet" href="/dashboard.css">
 <script src="/home-models.js" defer></script>
+<script src="/collection.js" defer></script>
 <script src="/dashboard.js" defer></script>
 </head>
 <body>
@@ -14,29 +15,51 @@
 <aside>
   <div class="brand"><span class="mark" aria-hidden="true">R</span><div><strong>橡胶采购</strong><small>市场与成本工作台</small></div></div>
   <nav aria-label="工作台页面">
-    <button type="button" data-page="overview" aria-current="page">市场总览</button>
-    <button type="button" data-page="lab">模型回测</button>
-    <button type="button" data-page="factors">外部因素</button>
-    <button type="button" data-page="cost">采购成本</button>
-    <button type="button" data-page="forward">前瞻跟踪</button>
+    <div class="nav-heading">企业决策</div>
+    <button type="button" data-page="overview" aria-current="page">决策首页</button>
+    <button type="button" data-page="cost">采购风险与成本</button>
+    <div class="nav-heading">算法研究</div>
+    <button type="button" data-page="lab">算法实验室</button>
+    <button type="button" data-page="factors">影响因素</button>
+    <button type="button" data-page="forward">前瞻验证</button>
+    <button type="button" data-page="methods">文献与方法</button>
+    <div class="nav-heading">数据与系统</div>
+    <button type="button" data-page="collection">全球数据中心</button>
   </nav>
   <div class="side-note">10CV 价格映射<br><strong>等待企业报价校准</strong><a id="quote-link" href="/files/quote.csv" hidden>下载报价导入模板</a></div>
 </aside>
 <main>
   <header class="header">
-    <div><div class="context">制造业原材料 / 天然橡胶</div><h1 id="page-title">市场总览</h1></div>
-    <div id="timestamp" class="timestamp">正在读取交易所快照</div>
+    <div><div class="context">制造业原材料 / 天然橡胶</div><h1 id="page-title">决策首页</h1></div>
+    <div class="header-actions"><div id="timestamp" class="timestamp">正在读取交易所快照</div>
+      <button id="theme-toggle" class="button" type="button" aria-pressed="false">深色模式</button></div>
   </header>
   <p id="loading" role="status">正在连接本地结果服务</p>
   <section id="overview" class="page" hidden aria-labelledby="page-title">
     <div class="market-grid" id="markets"></div>
+    <section id="home-model-comparison" class="card trend-hero" hidden aria-labelledby="trend-title">
+      <div class="card-head"><div><h2 id="trend-title">天然橡胶市场价格趋势</h2>
+        <p>20 号胶 NR · 官方历史结算与未来参考价（元/吨）</p></div></div>
+      <div id="home-compare"></div>
+    </section>
+    <section class="card" id="executive-30-90" hidden>
+      <div class="card-head"><div><h2>未来 30–90 天采购观察</h2><p>稳健模型为主，结合多因素候选及历史验证状态。</p></div></div>
+      <div id="executive-horizons" class="executive-grid"></div>
+      <p id="executive-action" class="executive-action"></p>
+    </section>
+    <section class="card" id="executive-signals" hidden>
+      <div class="card-head"><div><h2>全球市场与事件</h2><p id="signal-status">正在检查公开来源</p></div>
+      <button type="button" class="button" data-open-page="collection">查看数据来源</button></div>
+      <div id="signal-strip" class="signal-strip"></div><div id="home-events" class="event-feed"></div>
+    </section>
     <section id="model-decision" class="card decision-section" aria-labelledby="decision-title" hidden>
       <div class="card-head">
         <div><h2 id="decision-title">未来五期限模型对照</h2>
           <p>NR 到期收益指数映射参考价。2026 历史回放指标按相同起点比较。</p></div>
         <div id="term-pills" class="term-pills" aria-label="预测期限"></div>
       </div>
-      <div id="decision-cards" class="decision-grid" aria-live="polite"></div>
+      <details><summary>展开选定期限的完整模型对照</summary>
+      <div id="decision-cards" class="decision-grid" aria-live="polite"></div></details>
       <details class="chart-more">
         <summary>查看全部期限、概率和回测指标</summary>
         <div class="scroll"><table id="all-terms"><thead><tr><th>期限</th><th>方案</th><th>配置</th><th>元/吨</th><th>涨跌</th>
@@ -45,18 +68,6 @@
       </details>
       <p class="small">方向按 ±1% 划分。分位与概率来自到期历史误差；前瞻校准尚待验收。</p>
     </section>
-    <div id="home-model-comparison" class="overview-grid comparisons" hidden>
-      <article class="card"><div class="card-head"><div><h2>多模型趋势对比</h2>
-        <p>NR 实际市场与各模型结果，可分别切换未来和历史。</p></div></div><div id="home-compare"></div></article>
-      <article id="focus-card" class="card spotlight-card" hidden>
-        <div class="card-head"><div><h2>90 天直接 LightGBM</h2><p>重点候选 · 保留独立的前瞻记录</p></div></div>
-        <div id="focus-main"></div><div id="focus-contributions"></div>
-        <details class="chart-more"><summary>本配置的完整输入</summary><p id="focus-parameters">待载入模型资料</p><div id="focus-input-detail"></div></details>
-        <div class="links"><a href="/artifacts/explain/h90_replay.svg">实际值与预测值</a>
-        <a href="/artifacts/explain/latest.svg">最新未来节点</a>
-        <a id="focus-contribution-link" href="/artifacts/explain/feature_contribution.svg" hidden>特征贡献</a></div>
-      </article>
-    </div>
     <details id="legacy-market-details" class="card legacy-market" open>
       <summary>查看 NR / RU 其他价格口径和存档节点</summary>
     <div class="overview-grid">
@@ -83,6 +94,19 @@
     </details>
   </section>
   <section id="lab" class="page" hidden>
+    <article class="card" id="blend-card" hidden><div class="card-head"><div><h2>30 / 60 / 90 天冻结融合复核</h2>
+      <p>用 2025 年底已到期的样本选方案，在相同 2026 起点复核，并并列查看不重叠样本。</p></div>
+      <a class="button" href="/artifacts/blend/metrics.csv">全模型指标</a>
+      <a class="button" href="/artifacts/blend/predictions.csv">逐次预测</a></div>
+      <div id="blend-output" class="scroll"></div></article>
+    <article id="focus-card" class="card spotlight-card" hidden>
+      <div class="card-head"><div><h2>90 天直接 LightGBM</h2><p>重点候选 · 保留独立的前瞻记录</p></div></div>
+      <div id="focus-main"></div><div id="focus-contributions"></div>
+      <details class="chart-more"><summary>本配置的完整输入</summary><p id="focus-parameters">待载入模型资料</p><div id="focus-input-detail"></div></details>
+      <div class="links"><a href="/artifacts/explain/h90_replay.svg">实际值与预测值</a>
+      <a href="/artifacts/explain/latest.svg">最新未来节点</a>
+      <a id="focus-contribution-link" href="/artifacts/explain/feature_contribution.svg" hidden>特征贡献</a></div>
+    </article>
     <article class="card" id="lab-model-comparison" hidden><div class="card-head"><div><h2>NR 同口径模型对比</h2>
       <p>历史与未来分开，按期限勾选模型。</p></div></div><div id="lab-compare"></div></article>
     <article class="card" id="algorithm-catalog" hidden>
@@ -152,6 +176,23 @@
     <div class="market-grid" id="ledger-counts"></div>
     <article class="card"><div class="card-head"><div><h2>前瞻预测台账</h2><p>原预测锁定，到期后单独保存官方实际结果</p></div><a class="button" href="/files/ledger.csv" download>下载台账</a></div>
       <div class="scroll"><table id="ledger-table"><thead><tr><th>日期</th><th>到期</th><th>模型</th><th>版本</th><th>评价状态</th><th>实际指数</th></tr></thead><tbody></tbody></table></div>
+    </article>
+  </section>
+  <section id="collection" class="page" hidden>
+    <article class="card"><div class="card-head"><div><h2>采集与更新</h2><p id="collection-status" role="status">正在连接本地采集服务</p></div>
+      <button class="button primary" id="run-collection" type="button">立即更新</button></div>
+      <p id="schedule-status" class="small"></p><div class="scroll" id="collection-jobs"></div>
+    </article>
+    <article class="card"><div class="card-head"><div><h2>数据质量与下载</h2>
+      <p>核对观测期、单位、来源和实际用途。</p></div></div><div id="collection-series" class="scroll"></div></article>
+    <article class="card"><h2>产业公告与产区监测</h2><p class="small">事件仅供市场观察，需核对供应商产地和实际物流暴露。</p>
+      <div id="collection-events" class="event-feed"></div></article>
+  </section>
+  <section id="methods" class="page" hidden>
+    <article class="card"><div class="card-head"><div><h2>文献、假设与实测证据</h2><p>按研究目标和本地实测报告查证模型。</p></div></div>
+      <div class="links"><a href="/files/research.md">文献与原文链接</a>
+      <a href="/files/model-audit.md">实际模型、参数与输入</a><a href="/files/fundamentals.md">基本面增量和消融</a>
+      <a href="/files/forest-forward.md">随机森林候选</a><a href="/files/iteration.md">本轮数据与模型复核</a></div>
     </article>
   </section>
 </main>

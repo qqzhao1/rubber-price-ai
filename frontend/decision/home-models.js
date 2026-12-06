@@ -54,9 +54,10 @@ window.HomeModels = (() => {
   function chartArtifact(line, horizon, replay, board) {
     const row=line.forecasts[String(horizon)];
     if (!row) return null;
-    if (line.id==="lightgbm90" || line.id==="ai" && horizon===90) {
+    if (line.id==="lightgbm90" || line.id==="ai" && horizon===90 && row.model===board.focus?.model) {
       return board.explanation ? "/artifacts/explain/"+(replay ? "h90_replay" : "latest")+".svg" : null;
     }
+    if (!replay && !board.current_plots) return null;
     if (line.id==="ai" || line.id==="fusion") {
       if (!replay && line.id==="ai") {
         return "/artifacts/delivery/plots/nr/index_endpoint/"+encodeURIComponent(row.model)+"/latest.svg";
@@ -133,7 +134,18 @@ window.HomeModels = (() => {
     const usable=(rows)=>rows.filter(([d,p])=>Number.isFinite(ms(d)) && available(p));
     actual=usable(actual);
     traces=traces.map((s)=>({...s,points:usable(s.points)})).filter((s)=>s.points.length);
-    const all=[...actual,...traces.flatMap((s)=>s.points)];
+    const bands=(param.bands ?? []).flatMap((band)=>{
+      const segments=[[]];
+      for (const row of band.rows) {
+        const [d,low,high]=row;
+        if (Number.isFinite(ms(d)) && available(low) && available(high)) segments.at(-1).push(row);
+        else if (segments.at(-1).length) segments.push([]);
+      }
+      return segments.filter((rows)=>rows.length>1).map((rows)=>({rows,color:band.color}));
+    });
+    const all=[...actual,...traces.flatMap((s)=>s.points),
+      ...bands.flatMap((band)=>band.rows.flatMap(([d,low,high])=>[[d,low],[d,high]]))];
+    if (!all.length) return;
     const days=all.map(([d])=>ms(d)), values=all.map(([,v])=>v);
     const minDay=Math.min(...days), maxDay=Math.max(...days), bottom=height-29;
     const low=Math.min(...values), high=Math.max(...values);
@@ -143,8 +155,9 @@ window.HomeModels = (() => {
     const X=(date)=>plotLeft+(ms(date)-minDay)*(width-plotLeft-29)/Math.max(1,maxDay-minDay);
     const Y=(value)=>13+(yMax-value)*(bottom-13)/(yMax-yMin);
     ctx.font='11px "Microsoft YaHei", sans-serif';
-    ctx.fillStyle="#536879";
-    ctx.strokeStyle="#e1e9ed";
+    const colors = getComputedStyle(canvas);
+    ctx.fillStyle=colors.getPropertyValue("--muted");
+    ctx.strokeStyle=colors.getPropertyValue("--line");
     for (let tick=0;tick<=4;tick++) {
       const y=yMin+(yMax-yMin)*tick/4;
       ctx.beginPath();ctx.moveTo(plotLeft,Y(y));ctx.lineTo(width-23,Y(y));ctx.stroke();
@@ -152,17 +165,24 @@ window.HomeModels = (() => {
       const date=new Date((minDay+(maxDay-minDay)*tick/4)*86400000).toISOString();
       ctx.fillText(date.slice(5,10),X(date)-13,height-10);
     }
+    for (const band of bands) {
+      const polygon=[...band.rows.map(([d,low])=>[d,low]),...band.rows.toReversed().map(([d,,high])=>[d,high])];
+      ctx.fillStyle=band.color;ctx.beginPath();
+      polygon.forEach(([d,v],i)=>i ? ctx.lineTo(X(d),Y(v)) : ctx.moveTo(X(d),Y(v)));
+      ctx.closePath();ctx.fill();
+    }
     if (!param.replay) {
       ctx.strokeStyle="#b0bdc8";ctx.setLineDash([3,4]);
       ctx.beginPath();ctx.moveTo(X(param.origin),13);ctx.lineTo(X(param.origin),bottom);ctx.stroke();
     }
-    plot(actual,"#283e50",false,2);
+    plot(actual,colors.getPropertyValue("--ink"),false,2);
     for (const line of traces) {
       plot(!param.replay && line.points.length>1 ? [actual.at(-1),...line.points] : line.points,line.color,true,2);
       if (!param.replay || line.points.length===1) {
         ctx.fillStyle=line.color;
         for (const [d,v] of line.points) {
-          ctx.beginPath();ctx.arc(X(d),Y(v),3.4,0,Math.PI*2);ctx.fill();
+          const selected=param.highlight && ms(d)===ms(param.highlight);
+          ctx.beginPath();ctx.arc(X(d),Y(v),selected ? 5.5 : 3.4,0,Math.PI*2);ctx.fill();
         }
       }
     }
@@ -172,10 +192,11 @@ window.HomeModels = (() => {
       points.forEach(([d,v],i)=>i ? ctx.lineTo(X(d),Y(v)) : ctx.moveTo(X(d),Y(v)));
       ctx.stroke();
     }
+    return {x:X, rows:[{label:"实际结算", points:actual},...traces]};
   }
 
-  function compare(root, board, lab=false) {
-    let horizon=90;
+  function compare(root, board, lab=false, market=null) {
+    let horizon=60, rendered, displayed=[], observer;
     const toolbar=el("div",undefined,"compare-tools");
     const mode=el("select");
     mode.setAttribute("aria-label","趋势图类型");
@@ -183,10 +204,27 @@ window.HomeModels = (() => {
     mode.add(new Option("2026 历史回放","replay"));
     mode.value=lab ? "replay" : "future";
     const term=el("select");
-    term.setAttribute("aria-label","历史预测周期");
+    term.setAttribute("aria-label","重点预测期限");
     terms.forEach((h)=>term.add(new Option(h+" 天",String(h))));
     term.value=String(horizon);
+    const product=el("select");
+    product.setAttribute("aria-label","趋势品种");
+    product.add(new Option("NR · 20 号胶","nr"));
+    if (market?.market_history?.length) product.add(new Option("RU · 天然橡胶","ru"));
+    if (!lab) toolbar.append(product);
     toolbar.append(mode,term);
+    const range=el("select");
+    range.setAttribute("aria-label","历史显示范围");
+    [[30,"30 个交易日"],[75,"75 个交易日"],[120,"120 个交易日"]].forEach(([days,name])=>range.add(new Option(name,days)));
+    range.value="75";
+    const coverage=el("input");
+    coverage.type="checkbox";coverage.checked=!lab;
+    const bandToggle=el("label",undefined,"model-toggle");
+    bandToggle.append(coverage,el("span","显示稳健区间"));
+    const fullscreen=el("button","全屏","button");
+    const png=el("button","PNG","button"), csv=el("button","CSV","button");
+    [fullscreen,png,csv].forEach((button)=>button.type="button");
+    toolbar.append(range,bandToggle,fullscreen,png,csv);
     const pick=el("div",undefined,"model-toggle-grid"), details=el("details",undefined,"chart-more");
     const extra=el("div",undefined,"model-toggle-grid");
     details.append(el("summary","选择单个算法"),extra);
@@ -194,6 +232,10 @@ window.HomeModels = (() => {
     canvas.setAttribute("role","img");
     canvas.setAttribute("aria-label","NR 实际历史与多模型对比曲线");
     wrapping.append(canvas);
+    const tooltip=el("div",undefined,"chart-tooltip");
+    tooltip.hidden=true;
+    tooltip.setAttribute("aria-hidden","true");
+    wrapping.append(tooltip);
     const caption=el("p",undefined,"small");
     root.replaceChildren(toolbar,pick,details,wrapping,caption);
     const individual=el("div",undefined,"links");
@@ -210,15 +252,38 @@ window.HomeModels = (() => {
       (roles.includes(line.id) ? pick : extra).append(label);
     }
     function draw() {
-      const replay=mode.value==="replay";
-      term.hidden=!replay;
-      caption.textContent=replay
+      const peer=product.value==="ru";
+      const replay=!peer && mode.value==="replay";
+      if (!lab) id("trend-title").nextElementSibling.textContent=peer
+        ? "沪胶 RU · 官方历史结算与研究参考价（元/吨）"
+        : "20 号胶 NR · 官方历史结算与未来参考价（元/吨）";
+      canvas.setAttribute("aria-label",peer ? "RU 实际历史与未来期限节点" : "NR 实际历史与多模型对比曲线");
+      mode.disabled=peer;
+      term.hidden=false;
+      term.setAttribute("aria-label",replay ? "历史预测周期" : "重点预测期限");
+      range.disabled=replay;
+      coverage.disabled=replay || peer;
+      pick.hidden=peer; details.hidden=peer;
+      caption.textContent=peer ? "元/吨 · RU 官方所选合约结算，虚线为持平基准与核心因子研究候选的期限节点。"
+        : replay
         ? horizon+" 天到期预测 · 指数点 · 横轴为自然日到期，实际值取相应可用结算日。"
-        : "元/吨 · 实线为历史官方所选合约结算，虚线连接各期限参考估算节点。逐日路径见递归实验。";
-      const traces=lines.filter((l)=>chosen.has(l.id)).map((l)=>({color:l.color,points:replay
+        : "元/吨 · 实线为官方所选合约结算，虚线仅连接期限节点。浅色为 P10–P90，深色为 P30–P70；缺失区间留空。";
+      const traces=peer ? [["naive:","RU 持平基准",palette.naive],["core:","RU 核心因子候选",palette.ai]].map(
+        ([prefix,label,color])=>({label,color,points:market.reference
+          .filter((row)=>row.series==="ru" && row.target_type==="index_endpoint" && row.model.startsWith(prefix))
+          .map((row)=>[row.due,row.reference_cny_t]).sort((a,b)=>a[0].localeCompare(b[0]))}))
+        : lines.filter((l)=>chosen.has(l.id)).map((l)=>({label:l.label,color:l.color,points:replay
         ? l.history[String(horizon)] ?? [] : Object.values(l.forecasts).map((r)=>[r.due,r.value]).sort((a,b)=>a[0].localeCompare(b[0]))}));
-      chart(canvas,replay ? board.actual_replay[String(horizon)] ?? [] : board.actual_future_context.slice(-75),traces,
-        {replay,origin:board.anchor.date});
+      const robust=board.series.find((series)=>series.id==="robust");
+      const quantileRows=Object.values(robust?.forecasts ?? {}).sort((a,b)=>a.due.localeCompare(b.due));
+      const bands=coverage.checked && !replay && !peer && chosen.has("robust")
+        ? [["p10","p90","rgba(40,152,186,.14)"],["p30","p70","rgba(40,152,186,.23)"]].map(([low,high,color])=>({
+          rows:quantileRows.map((row)=>[row.due,row.quantiles[low],row.quantiles[high]]),color})) : [];
+      const actual=peer ? market.market_history.slice(-Number(range.value)).map((row)=>[row.date,row.ru_settle])
+        : replay ? board.actual_replay[String(horizon)] ?? [] : board.actual_future_context.slice(-Number(range.value));
+      displayed=[{label:replay ? "历史实际指数" : "官方历史结算",points:actual},...traces];
+      rendered=chart(canvas,actual,traces,
+        {replay,origin:board.anchor.date,bands,highlight:replay ? null : robust?.forecasts[horizon]?.due});
       if (lab) {
         const links=[];
         for (const line of lines.filter((item)=>chosen.has(item.id))) {
@@ -232,9 +297,72 @@ window.HomeModels = (() => {
       }
     }
     mode.addEventListener("change",draw);
+    product.addEventListener("change",draw);
     term.addEventListener("change",()=>{horizon=Number(term.value);draw();});
-    new ResizeObserver(draw).observe(wrapping);
+    range.addEventListener("change",draw);
+    coverage.addEventListener("change",draw);
+    canvas.addEventListener("pointermove",(event)=>{
+      if (!rendered) return;
+      const x=event.clientX-canvas.getBoundingClientRect().left;
+      const availableDates=[...new Set(rendered.rows.flatMap((row)=>row.points.map(([d])=>d)))];
+      const date=availableDates.reduce((nearest,item)=>
+        !nearest || Math.abs(rendered.x(item)-x)<Math.abs(rendered.x(nearest)-x) ? item : nearest,null);
+      if (!date) return;
+      const suffix=mode.value==="replay" && product.value!=="ru" ? " 点" : " 元/吨";
+      tooltip.replaceChildren(el("strong",date),...rendered.rows.flatMap((row)=>{
+        const match=row.points.find(([candidate])=>candidate===date);
+        return match ? [el("span",row.label+"  "+num(match[1],2)+suffix)] : [];
+      }));
+      tooltip.style.left=Math.min(x+10, Math.max(0, canvas.clientWidth-205))+"px";
+      tooltip.hidden=false;
+    });
+    canvas.addEventListener("pointerleave",()=>tooltip.hidden=true);
+    fullscreen.addEventListener("click",()=>document.fullscreenElement ? document.exitFullscreen() : wrapping.requestFullscreen());
+    png.addEventListener("click",()=>{
+      canvas.toBlob((blob)=>{if (blob) download(blob,exportName()+".png");});
+    });
+    csv.addEventListener("click",()=>{
+      const lines=["date,series,value,unit"];
+      displayed.forEach(({label,points})=>points.forEach(([d,v])=>lines.push(
+        [d,'"'+label.replaceAll('"','""')+'"',v,mode.value==="replay" && product.value!=="ru" ? "index" : "CNY/t"].join(","))));
+      download(new Blob(["\uFEFF"+lines.join("\n")],{type:"text/csv"}),exportName()+".csv");
+    });
+    function exportName() {
+      const view=product.value==="ru" ? "future" : mode.value;
+      return product.value.toUpperCase()+"-"+view+"-"+board.anchor.date;
+    }
+    function download(blob, name) {
+      const url=URL.createObjectURL(blob), link=el("a");
+      link.href=url;link.download=name;link.click();
+      setTimeout(()=>URL.revokeObjectURL(url),1000);
+    }
+    observer=new ResizeObserver(draw);
+    observer.observe(wrapping);
+    document.addEventListener("workbench-theme",draw);
     return (h)=>{horizon=h;term.value=String(h);draw();};
+  }
+
+  function executive(board) {
+    const robust=board.series.find((series)=>series.id==="robust");
+    const ai=board.series.find((series)=>series.id==="ai");
+    id("executive-horizons").replaceChildren(...[30,60,90].flatMap((term)=>{
+      const point=robust?.forecasts[term];
+      if (!point) return [];
+      const alternate=ai?.forecasts[term];
+      const signal=point.change_pct > 1 ? "偏涨" : point.change_pct < -1 ? "偏跌" : "持平附近";
+      const article=el("article",undefined,"executive-term");
+      article.append(el("span",term+" 天 · "+point.due,"executive-date"),
+        el("strong",num(point.value)+" 元/吨","executive-price"),
+        el("span",signal+" "+pct(point.change_pct,true),"executive-delta"),
+        el("p","主要风险区间 "+bounds(point)+" 元/吨"),
+        el("p","历史误差推得的上涨概率 "+odds(point.probabilities?.p_up)),
+        el("p",alternate ? "多因素候选 "+num(alternate.value)+" 元/吨（"+pct(alternate.change_pct,true)+"）" : "多因素候选待刷新"),
+        el("p",point.forward));
+      return [article];
+    }));
+    const visible=id("executive-horizons").children.length>0;
+    id("executive-30-90").hidden=!visible;
+    id("executive-action").textContent="近期有明确需求时，先比较供应商报价、有效期与交货期；库存覆盖和交期允许时，再评估分批锁量。10CV 实际成交价待报价校准。";
   }
 
   function describe(catalog) {
@@ -305,15 +433,18 @@ window.HomeModels = (() => {
 
   function spotlight(board, catalog) {
     const row=board.focus;
-    if (!row) return;
+    const explanation=board.explanation;
+    if (!row && !explanation) return;
     id("focus-card").hidden=false;
-    id("focus-main").replaceChildren(el("div",num(row.value)+" 元/吨","spot-price"),
+    if (!row) {
+      id("focus-main").replaceChildren(el("div",num(explanation.market_reference_cny_t)+" 元/吨","spot-price"),
+        el("p","历史签发起点 "+explanation.origin+" · 到期 "+explanation.due,"spot-status"));
+    } else id("focus-main").replaceChildren(el("div",num(row.value)+" 元/吨","spot-price"),
       el("p","较起点 "+pct(row.change_pct,true)+" · "+row.forward,"spot-status"),
       fields([["P30 / P50 / P70",quantiles(row)],["P10–P90",bounds(row)],
         ["上涨 / 下跌 / 震荡",directions(row)],
         ["两折 MAE 改善",row.metrics.map((r)=>r.year+" "+pct(r.mae_gain_pct,true)).join(" / ")],
         ["可靠性","历史回放有增益，待真实到期验证"]]));
-    const explanation=board.explanation;
     const contributions=explanation?.feature_attributions ?? [];
     if (contributions.length) {
       const top=[...contributions].sort((a,b)=>Math.abs(b.contribution_log_return_pct)-Math.abs(a.contribution_log_return_pct)).slice(0,4);
@@ -334,16 +465,16 @@ window.HomeModels = (() => {
     }
   }
 
-  function setup(board,catalog) {
+  function setup(board,catalog,market) {
     if (!board?.series?.length) return;
     id("model-decision").hidden=false;
     id("home-model-comparison").hidden=false;
     id("lab-model-comparison").hidden=false;
     const old=id("legacy-market-details");
     if(old) old.open=false;
-    const setChartTerm=compare(id("home-compare"),board);
+    const setChartTerm=compare(id("home-compare"),board,false,market);
     compare(id("lab-compare"),board,true);
-    let selected=90;
+    let selected=60;
     const picker=id("term-pills");
     terms.forEach((h)=>{
       const button=el("button",h+" 天");button.type="button";
@@ -357,6 +488,7 @@ window.HomeModels = (() => {
       picker.append(button);
     });
     renderForecasts(board,selected,catalog);
+    executive(board);
     allTermTable(board);
     spotlight(board,catalog);
     describe(catalog);

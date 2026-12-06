@@ -14,6 +14,16 @@
 
 阶段安排见 [TASKS.md](TASKS.md)。本地完整需求保存为 `PROJECT_SPEC.md`。企业数据、密钥和生成的模型文件采用本地存储。
 
+## 打开持续更新的本机工作台
+
+```powershell
+python -m backend.dashboard
+python -m scripts.refresh_workbench --force
+.\scripts\register_workbench_refresh.ps1
+```
+
+主入口为 [本机采购工作台](http://127.0.0.1:8765)。选择「全球数据中心」可即时更新并核对来源、观测日期和日志。Windows 计划任务使用本地登录账号，在北京时间 08:20 和 17:30 检查。已有快照和签发记录是续跑基础，新批次保存在 `data/workbench_live/`。 [本轮数据、模型和调度验收](docs/workbench_iteration.md)
+
 ## 运行回测
 
 在仓库根目录使用 Python 3.12 执行。历史数据从交易所下载到本地，首次下载约需数百 MB。以不同的 `--cache` 目录保存不同日期的原始数据快照。

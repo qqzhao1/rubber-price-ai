@@ -211,16 +211,25 @@ function forward() {
   counts.replaceChildren(...[["待到期",source.forward.pending],["已回填",source.forward.settled]].map(([name,value])=>{
     const card=element("article",undefined,"market-tile");card.append(element("strong",name),element("div",number(value),"quote"));return card;
   }));
+  const today=new Date().toLocaleDateString("sv-SE",{timeZone:"Asia/Shanghai"});
   rows("ledger-table",[...source.forward.latest].reverse().map((r)=>[r.origin,r.due,r.model,r.version,
-    r.evaluation==="settled" ? "已回填" : "待到期",number(r.actual_index,2)]));
+    r.evaluation==="settled" ? "已验证" : r.due<=today ? "待行情回填" : "待验证",number(r.actual_index,2)]));
+}
+
+function activePage() {
+  return [...document.querySelectorAll("nav button")].find((entry)=>"#"+entry.dataset.page===location.hash)
+    ?.dataset.page ?? "overview";
 }
 
 function activate(page) {
   document.querySelectorAll("nav button").forEach((b)=>b.removeAttribute("aria-current"));
   const selected = document.querySelector('nav button[data-page="'+page+'"]');
+  if (!selected) return;
   selected.setAttribute("aria-current","page");
   document.querySelectorAll(".page").forEach((el)=>{el.hidden=el.id!==page;});
   byId("page-title").textContent = selected.textContent;
+  window.history.replaceState(null,"","#"+page);
+  if (page==="collection") window.Collection.load().catch((error)=>byId("collection-status").textContent=error.message);
   if (source && page==="overview") requestAnimationFrame(()=>market(false));
 }
 
@@ -229,6 +238,7 @@ async function init() {
     const response = await fetch("/api/overview", {cache:"no-store"});
     if (!response.ok) throw new Error("HTTP "+response.status);
     source=await response.json();
+    document.body.dataset.anchor=source.market.observation_date;
     byId("timestamp").textContent=(source.market_age_days > 5 ? "历史快照 · " : "官方行情 · ") + source.market.observation_date;
     byId("timestamp").classList.toggle("stale", source.market_age_days > 5);
     byId("markets").replaceChildren(...source.market.products.map(tile));
@@ -270,6 +280,10 @@ async function init() {
       }
     }
     byId("ru-chart-card").hidden=!source.capabilities.delivery;
+    if (!source.capabilities.current_delivery_plots) {
+      byId("latest-png").textContent="归档未来趋势 PNG";
+      byId("latest-svg").textContent="归档未来趋势 SVG";
+    }
     if (source.calibration.length) {
       byId("calibration-card").hidden=false;
       mini("calibration-output",source.calibration.filter((r)=>r.year===2026).map((r)=>({
@@ -277,11 +291,22 @@ async function init() {
         "平均宽度（%）":r.width_pct,"区间分数":r.interval_score
       })));
     }
+    if (source.blend_metrics?.length) {
+      byId("blend-card").hidden=false;
+      const names={flat:"持平",ridge:"核心岭回归",forest:"核心随机森林",lightgbm:"核心 LightGBM",
+        forest_half:"随机森林 / 持平等权",tree_mix:"随机森林 / LightGBM 等权",ensemble_shrunk:"收缩融合"};
+      mini("blend-output",source.blend_metrics.filter((r)=>r.year===2026 && r.frozen_candidate).map((r)=>({
+        "期限":r.horizon_days+" 天","2025 冻结方案":names[r.model],"样本":r.n,
+        "评价网格":r.view==="common" ? "共同起点" : "不重叠起点",
+        "MAE（指数点）":r.mae,"较基准改善（%）":r.mae_gain_pct})));
+    }
     if (source.factor_replay.length) {
       byId("factor-replay-card").hidden=false;
       mini("factor-replay-output",source.factor_replay);
     }
-    forward();lab();costs();risk();activate("overview");market(true);
+    forward();lab();costs();risk();
+    activate(activePage());
+    market(true);
     try {
       const models = await fetch("/api/model-board", {cache:"no-store"});
       if (models.ok) {
@@ -291,7 +316,7 @@ async function init() {
         byId("factor-usage-card").hidden=!eligible.length;
         const useLabels={strict:"历史回测或签发输入",sensitivity:"仅滞后敏感性",pending:"暂未入模"};
         mini("factor-usage",eligible.map((r)=>({"来源或分类":r.name,"状态":useLabels[r.status],"证据":r.detail})));
-        window.HomeModels.setup(bundle.board,bundle.catalog);
+        window.HomeModels.setup(bundle.board,bundle.catalog,source);
         lab();
       }
     } catch (failure) {
@@ -304,6 +329,22 @@ async function init() {
 }
 
 document.querySelectorAll("nav button").forEach((button)=>button.addEventListener("click",()=>activate(button.dataset.page)));
+window.addEventListener("hashchange",()=>{if (source) activate(activePage());});
+document.querySelectorAll("[data-open-page]").forEach((button)=>button.addEventListener("click",()=>activate(button.dataset.openPage)));
+byId("run-collection").addEventListener("click",window.Collection.run);
+function setTheme(dark) {
+  document.documentElement.dataset.theme=dark ? "dark" : "light";
+  byId("theme-toggle").textContent=dark ? "浅色模式" : "深色模式";
+  byId("theme-toggle").setAttribute("aria-pressed",String(dark));
+  document.dispatchEvent(new Event("workbench-theme"));
+}
+setTheme(localStorage.getItem("rubber-workbench-theme")==="dark");
+byId("theme-toggle").addEventListener("click",()=>{
+  const dark=document.documentElement.dataset.theme!=="dark";
+  localStorage.setItem("rubber-workbench-theme",dark ? "dark" : "light");
+  setTheme(dark);
+});
+window.Collection.load().catch((error)=>byId("collection-status").textContent=error.message);
 ["product","target"].forEach((id)=>byId(id).addEventListener("change",()=>market(true)));
 byId("model").addEventListener("change",()=>market(false));
 ["lab-product","lab-year","lab-h","chart-target","chart-family"].forEach((id)=>byId(id).addEventListener("change",lab));

@@ -216,6 +216,7 @@ def build_board(options):
             "actual_future_context": actual_history[["date", "nr_settle"]].values.tolist(),
             "explanation": json_file(options.home_explain / "explanation.json" if options.home_explain else None),
             "candidate_artifacts": bool(root and not trials.empty),
+            "current_plots": bool(delivery and (delivery / "plots").is_dir()),
             "portfolio_charts": bool(root and (root / "plots/fusion_h90.svg").is_file())}
 
 

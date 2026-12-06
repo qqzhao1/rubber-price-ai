@@ -1,6 +1,7 @@
 """Write charts and newly fitted forecast nodes for the exploratory NR/RU suite."""
 
 import argparse
+import json
 from pathlib import Path
 
 import matplotlib.pyplot as plt
@@ -9,6 +10,7 @@ import pandas as pd
 from threadpoolctl import threadpool_limits
 
 from backend.backtesting.business_run import load_run
+from backend.backtesting.experiment import checksum
 from backend.backtesting.multifactor import factor_groups, market_features, predict_at, targets
 from backend.backtesting.rolling import HORIZONS, settlement_index
 from backend.backtesting.visuals import BLUE, INK, key, save, style
@@ -65,17 +67,13 @@ def render(history, scores, future, price_map, out):
         save(fig, folder / "latest")
 
 
-def main():
-    args = argparse.ArgumentParser(description=__doc__)
-    for name in ("run", "input", "live-input", "fx", "wti", "tsr20", "nested", "out"):
-        args.add_argument(f"--{name}", required=True, type=Path)
-    a = args.parse_args()
+def forecast(a, *, charts=True):
     _, tape, _, _, _, _ = load_run(a.run, a.input, a.fx)
     live = pd.read_csv(a.live_input, parse_dates=["date"])
     pd.testing.assert_frame_equal(tape, live.loc[live["date"].le(tape["date"].max())].reset_index(drop=True))
     market = {p: settlement_index(live[live["product"].eq(p)]) for p in ("nr", "ru")}
     nr, ru = market["nr"], market["ru"]
-    frame = market_features(live, nr, ru, a.fx, a.wti, a.tsr20)
+    frame = market_features(live, nr, ru, getattr(a, "live_fx", None) or a.fx, a.wti, a.tsr20)
     history = pd.read_csv(a.nested / "predictions.csv", parse_dates=["origin", "due", "target"])
     scores = pd.read_csv(a.nested / "metrics.csv")
     frozen = history[history["outer_year"].eq(2026)]
@@ -106,8 +104,24 @@ def main():
         raise RuntimeError("Missing or invalid future forecast")
     a.out.mkdir(parents=True, exist_ok=False)
     future.to_csv(a.out / "future_nodes.csv", index=False)
-    render(history, scores, future, market, a.out)
-    print(f"{len(future)} exploratory future nodes and as many historical charts", flush=True)
+    if charts:
+        render(history, scores, future, market, a.out)
+    paths = {"exchange": a.input, "fx": a.fx, "wti": a.wti, "tsr20": a.tsr20,
+             "live_exchange": a.live_input, "live_fx": getattr(a, "live_fx", None) or a.fx}
+    (a.out / "validation_manifest.json").write_text(json.dumps({
+        "status": "exploratory_frozen_configuration", "history_rows": len(history), "future_nodes": len(future),
+        "sha256": {key: checksum(path) for key, path in paths.items()},
+        "latest_vintage_sensitivity": {"wti_days": 14, "tsr20_month_end_days": 45},
+    }, indent=2), encoding="utf-8")
+    print(f"{len(future)} exploratory future nodes", flush=True)
+
+
+def main():
+    args = argparse.ArgumentParser(description=__doc__)
+    for name in ("run", "input", "live-input", "fx", "wti", "tsr20", "nested", "out"):
+        args.add_argument(f"--{name}", required=True, type=Path)
+    args.add_argument("--live-fx", type=Path)
+    forecast(args.parse_args())
 
 
 if __name__ == "__main__":

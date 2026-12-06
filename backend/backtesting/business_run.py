@@ -33,7 +33,7 @@ def load_run(run, tape_path, fx_path):
     return conf, tape, nr, ru, fx, frame
 
 
-def run_suite(run, tape_path, fx_path, out, live_path=None, live_fx_path=None):
+def run_suite(run, tape_path, fx_path, out, live_path=None, live_fx_path=None, *, charts=True):
     conf, tape, nr, ru, fx, frame = load_run(run, tape_path, fx_path)
     cols = ["origin", "due", "target"]
     raw_val = pd.read_csv(run / "validation_predictions.csv", parse_dates=cols)
@@ -99,7 +99,8 @@ def run_suite(run, tape_path, fx_path, out, live_path=None, live_fx_path=None):
                       out / "market_series.csv")
     (out / "quality.json").write_text(json.dumps(quality, indent=2), encoding="utf-8")
     (out / "source_run_config.json").write_text(json.dumps(conf, indent=2), encoding="utf-8")
-    draw(history_scores, future_scores, live_nr, point, status, out)
+    if charts:
+        draw(history_scores, future_scores, live_nr, point, status, out)
     print(json.dumps(quality), flush=True)
 
 

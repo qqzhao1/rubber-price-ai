@@ -114,3 +114,54 @@ td{font-size:13px}tbody tr:hover{background:#f7fafa}
 @media(max-width:490px){.decision-grid{grid-template-columns:1fr}.term-pills{width:100%}}
 
 .model-artifact{display:inline-block;margin-top:4px;font-size:11px}
+
+.nav-heading{padding:15px 12px 4px;color:#8daabd;font-size:11px;font-weight:650;letter-spacing:.08em}
+nav{gap:3px}nav button{padding:9px 12px}
+.header-actions{display:flex;align-items:center;gap:9px}
+button.button{background:var(--paper);cursor:pointer;color:var(--ink)}
+button.primary{background:#126e71;border-color:#126e71;color:#fff}
+button:disabled{opacity:.55;cursor:wait}
+.trend-hero .card-head{margin-bottom:7px}
+.trend-hero .multi-chart{height:clamp(300px,32vw,390px)}
+.compare-tools{flex-wrap:wrap}
+.chart-wrap{position:relative}
+.chart-wrap:fullscreen{height:100vh;width:100vw;background:var(--paper);padding:16px}
+.chart-tooltip{position:absolute;z-index:2;top:10px;min-width:175px;max-width:210px;pointer-events:none;
+  background:var(--paper);color:var(--ink);box-shadow:0 5px 18px rgba(0,0,0,.14);
+  border:1px solid var(--line);border-radius:7px;padding:8px 10px;font-size:12px}
+.chart-tooltip span,.chart-tooltip strong{display:block}
+.executive-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.executive-term{padding:12px 14px;background:var(--bg);border:1px solid var(--line);border-radius:9px;min-width:0}
+.executive-term p{font-size:12px;margin-top:3px}
+.executive-date{display:block;color:var(--muted);font-size:12px;font-weight:600}
+.executive-price{display:block;color:var(--ink);font-size:24px;line-height:1.25;letter-spacing:-.03em;margin:4px 0}
+.executive-delta{display:inline-block;color:var(--teal);font-weight:700;font-size:12px;margin-bottom:3px}
+.executive-action{color:var(--ink);font-size:13px;margin-top:13px;padding-top:12px;border-top:1px solid var(--line)}
+.signal-strip{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.signal-card{display:grid;align-content:start;gap:2px;min-width:0;padding:9px 11px;border:1px solid var(--line);border-radius:8px}
+.signal-card a{font-weight:650;font-size:12px;color:var(--ink)}
+.signal-card strong{font-size:17px;color:var(--ink);font-variant-numeric:tabular-nums}
+.signal-card small,.event-feed small{color:var(--muted);font-size:11px}
+.event-feed{display:grid;gap:9px;margin-top:13px}
+.event-feed article{border-top:1px solid var(--line);padding-top:7px;min-width:0}
+.event-feed a,.event-feed small{display:block;overflow-wrap:anywhere}
+.source-downloads{display:inline-flex;gap:12px}
+#collection-series td:nth-child(8){white-space:normal;min-width:175px}
+#schedule-status{margin:0 0 8px}
+[data-theme="dark"]{color-scheme:dark;--paper:#152638;--ink:#e6eff4;--muted:#adc0cf;
+  --bg:#0c1928;--line:#294257;--navy:#101e2d;--teal:#79ddc3;--blue:#87cfec}
+[data-theme="dark"] a{color:#8ed5e9}
+[data-theme="dark"] select,[data-theme="dark"] input,[data-theme="dark"] th,[data-theme="dark"] .formula,
+[data-theme="dark"] .decision-card,[data-theme="dark"] .term-pills button,[data-theme="dark"] .button:hover,
+[data-theme="dark"] tbody tr:hover{background:#1c3246;color:var(--ink);border-color:var(--line)}
+[data-theme="dark"] .term-pills button[aria-pressed=true]{background:#14686e;color:white}
+[data-theme="dark"] td,[data-theme="dark"] .decision-card .model-fields div{border-color:var(--line)}
+[data-theme="dark"] .model-fields dd,[data-theme="dark"] .decision-price,[data-theme="dark"] .spot-price,
+[data-theme="dark"] .decision-role,[data-theme="dark"] .decision-model,[data-theme="dark"] summary,
+[data-theme="dark"] .decision-delta,[data-theme="dark"] .spot-status,[data-theme="dark"] .reliability,
+[data-theme="dark"] .model-fields dt,[data-theme="dark"] .legend{color:var(--ink)}
+@media(max-width:850px){.signal-strip{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:730px){
+  .nav-heading{display:none}.header-actions{align-items:flex-end;flex-direction:column}.trend-hero .multi-chart{height:325px}
+  .executive-grid{grid-template-columns:1fr}
+}
