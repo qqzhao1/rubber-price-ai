@@ -17,3 +17,9 @@
 - AKShare 可用于候选接口发现。主行情用交易所原始档案和日报直接建立血缘，避免把聚合工具作为原始数据出处。 [AKShare](https://github.com/akfamily/akshare)
 - skforecast 的重训练、外生变量和递归接口可供后续设计参考。现用 statsmodels 0.14.6 和独立回测代码，以支持自然日标签及逐期限成熟训练。 [skforecast](https://github.com/skforecast/skforecast) · [statsmodels](https://www.statsmodels.org/stable/statespace.html)
 - 本轮模型依赖固定在 `requirements-backtest.txt`。XGBoost 使用 CPU 软件包，CatBoost、LightGBM 和 sklearn 走 CPU。后续引入部署端依赖时独立验证版本和许可证。
+
+## 产业基本面扩展
+
+采集由 DOSM/ALFRED、NOAA/NASA、GDACS 分进程写本地只新建快照。原始资料、逐项发布时间和来源哈希不进入 Git。模型前把数据整理成同一时间字段格式，严格和滞后实验分别运行。新预测输出支持同源或跨源的共同评价网格。
+
+时序研究入口为 `backend.backtesting.fundamental_replay`。数据质量与时间对齐在 `fundamental_features`，统一概率和点误差在 `fundamental_metrics`，图表在 `fundamental_plots`。90 天随机森林候选及长周期 TSR20 月基准为各自独立入口。GDACS 快照和人工压力幅度只做事件监测与情景分析。工作台读取真实输出清单和签发摘要，原有采用规则由原应用维持。

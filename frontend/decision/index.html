@@ -114,6 +114,13 @@
     <div class="scroll" id="calibration-output"></div></article>
   </section>
   <section id="factors" class="page" hidden>
+    <article class="card" id="fundamental-evidence" hidden><div class="card-head"><div><h2>产业基本面回放证据</h2>
+      <p>2025/2026 为已观察的历史回放。新基本面版本待前瞻验证。企业 10CV 报价映射待校准。</p></div></div>
+      <div id="fundamental-evidence-detail"></div>
+      <div class="links"><a href="/files/fundamentals.md">数据来源与回放说明</a>
+      <a href="/artifacts/fundamentals/strict_metrics.csv">严格回放指标 CSV</a>
+      <a href="/artifacts/fundamentals/sensitivity_metrics.csv">滞后敏感性指标 CSV</a></div>
+    </article>
     <article class="card" id="factor-usage-card" hidden><div class="card-head"><div><h2>数据实际用法</h2>
     <p>运行字段、探索性敏感性和暂未采用的外因分别核对。</p></div></div><div id="factor-usage"></div></article>
     <article class="card"><div class="card-head"><div><h2>因子数据状态</h2><p>采集覆盖与首发时间核验</p></div>
@@ -136,6 +143,12 @@
     <div id="simulation-output" class="scroll"></div><img id="policy-chart" class="artifact-chart" alt="各采购策略成本情景" hidden></article>
   </section>
   <section id="forward" class="page" hidden>
+    <article class="card" id="rf-forward-evidence" hidden><div class="card-head"><div><h2>90 天随机森林与 LightGBM</h2>
+      <p>同一 NR 到期目标。两模型均有独立签发记录，等到期后以交易所结算回填。</p></div></div>
+      <div class="links"><a href="/files/forest-forward.md">配置、稳定性和校准</a>
+      <a href="/artifacts/forest-forward/comparison.svg">共同历史回放</a>
+      <a href="/artifacts/forest-forward/future.svg">候选未来节点</a></div>
+    </article>
     <div class="market-grid" id="ledger-counts"></div>
     <article class="card"><div class="card-head"><div><h2>前瞻预测台账</h2><p>原预测锁定，到期后单独保存官方实际结果</p></div><a class="button" href="/files/ledger.csv" download>下载台账</a></div>
       <div class="scroll"><table id="ledger-table"><thead><tr><th>日期</th><th>到期</th><th>模型</th><th>版本</th><th>评价状态</th><th>实际指数</th></tr></thead><tbody></tbody></table></div>

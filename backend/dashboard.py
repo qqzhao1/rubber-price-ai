@@ -38,6 +38,13 @@ def overview(options):
     observed = forward["evaluation"].eq("settled")
     snapshot = json.loads((result / "market_snapshot.json").read_bytes())
     market_age = (datetime.now(ZoneInfo("Asia/Shanghai")).date() - date.fromisoformat(snapshot["observation_date"])).days
+    industry = getattr(options, "fundamentals", None)
+    research = industry / "manifest.json" if industry else None
+    research_data = json.loads(research.read_bytes()) if research and research.is_file() else {}
+    releases = industry / "strict_availability.csv" if industry else None
+    release_rows = pd.read_csv(releases).tail(1) if releases and releases.is_file() and research_data else pd.DataFrame()
+    latest_releases = json.loads(release_rows.to_json(orient="records")) if not release_rows.empty else []
+    forest = getattr(options, "forest_forward", None)
     return {"market": snapshot, "market_age_days": market_age,
             "market_history": json.loads(market.to_json(orient="records")),
             "reference": json.loads(reference.to_json(orient="records", force_ascii=False)),
@@ -50,6 +57,9 @@ def overview(options):
             "recursive_chart": bool(options.midterm_path and (options.midterm_path.parent / "recursive_90day.svg").is_file()),
             "simulation_chart": bool(options.simulation and (options.simulation.parent / "policy_comparison.svg").is_file()),
             "external_factors": optional_csv(options.factor_metrics),
+            "fundamental_evidence": {"scope": research_data.get("scope"), "market": research_data.get("market"),
+                                     "available": latest_releases[0] if latest_releases else {},
+                                     "forest": bool(forest and (forest / "issuance.json").is_file())},
             "factor_replay": optional_csv(options.factor_replay),
             "calibration": optional_csv(options.calibration / "interval_metrics.csv" if options.calibration else None),
             "simulation": optional_csv(options.simulation),
@@ -76,10 +86,13 @@ def make_handler(options):
               "simulation": options.simulation.parent if options.simulation else None,
               "factor": options.factor_replay.parent if options.factor_replay else None,
               "candidates": options.home_candidates, "explain": options.home_explain,
-              "multi-family": options.home_family_trial}
+              "multi-family": options.home_family_trial, "fundamentals": options.fundamentals,
+              "forest-forward": options.forest_forward}
     file_links = {"ledger.csv": options.ledger, "quote.csv": options.quote_template,
                   "simulation.csv": options.simulation, "factors.csv": options.factor_metrics,
-                  "model-audit.md": ROOT / "docs" / "home_model_audit.md"}
+                  "model-audit.md": ROOT / "docs" / "home_model_audit.md",
+                  "fundamentals.md": ROOT / "docs" / "global_fundamentals_replay.md",
+                  "forest-forward.md": ROOT / "docs" / "forest_forward_90.md"}
     assets = {"/": "index.html", "/dashboard.js": "dashboard.js", "/dashboard.css": "dashboard.css",
               "/home-models.js": "home-models.js"}
 
@@ -135,6 +148,8 @@ def parser():
     cmd.add_argument("--home-candidates", type=Path, default=backtests / "nr_home_portfolio_20261205")
     cmd.add_argument("--home-explain", type=Path, default=backtests / "nr_lightgbm_90_explain_20261205")
     cmd.add_argument("--home-family-trial", type=Path, default=backtests / "nr_multi_family_extended_20261206")
+    cmd.add_argument("--fundamentals", type=Path, default=backtests / "nr_global_fundamentals_verified_20261206")
+    cmd.add_argument("--forest-forward", type=Path, default=backtests / "nr_forest_forward_20261206")
     cmd.add_argument("--port", type=int, default=8765)
     return cmd
 

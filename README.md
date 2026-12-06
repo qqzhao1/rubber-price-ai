@@ -114,3 +114,21 @@ python -m unittest discover -s tests -v
 ```
 
 首页服务默认从 `nr_home_portfolio_20261205`、`nr_lightgbm_90_explain_20261205` 和 `nr_multi_family_extended_20261206` 读取上述真实生成物。用 `--home-candidates`、`--home-explain` 指定其他对应实验目录时，预测起点必须匹配当前行情锚。用 `--home-family-trial` 可挂载同目标的其他因子实验。详细命令和边界见 [首页模型审计](docs/home_model_audit.md)、[专项验收](docs/workbench_model_comparison.md)、[90 天模型说明](docs/lightgbm_90_explanation.md)、[多算法回放](docs/multi_family_trial.md)。
+
+## 全球产业基本面专项
+
+本轮研究口径为 NR 收益指数与锚定的元/吨，实际 10CV 映射待企业数据。采集和授权见 [全球因素获取台账](docs/global_fundamentals_catalog.md)。核心回放与稳定性见 [基本面回放证据](docs/global_fundamentals_replay.md)。输出目录已存在时，复跑需更换 `--out`，原归档供结果核验。
+
+```powershell
+python -m scripts.collect_alfred_industry --through 2026-12-05 --out data/clean/alfred_industry_vintages_20261206
+python -m scripts.collect_global_industry --as-of 2026-12-06 --reports --out data/clean/global_industry_extended_20261206
+python -m scripts.collect_rubber_weather --through 2026-12-04 --cache data/raw/global_weather_20261206 --out data/clean/global_weather_weighted_20261206 --country-weighting production_2018 --charts
+python -m backend.backtesting.fundamental_replay --scope strict --scope sensitivity --observations data/clean/alfred_industry_vintages_20261206/observations.csv --observations data/clean/global_industry_extended_20261206/observations.csv --observations data/clean/global_weather_weighted_20261206/observations.csv --observations data/clean/driver_archive_20261205/observations.csv --out data/backtests/nr_global_fundamentals_verified_20261206
+python -m backend.backtesting.fundamental_replay --scope strict --missing-policy training_median --only-linear --observations data/clean/alfred_industry_vintages_20261206/observations.csv --observations data/clean/global_industry_extended_20261206/observations.csv --observations data/clean/global_weather_weighted_20261206/observations.csv --observations data/clean/driver_archive_20261205/observations.csv --out data/backtests/nr_fundamentals_coverage_20261206
+python -m backend.backtesting.fundamental_replay --scope sensitivity --missing-policy training_median --only-linear --observations data/clean/alfred_industry_vintages_20261206/observations.csv --observations data/clean/global_industry_extended_20261206/observations.csv --observations data/clean/global_weather_weighted_20261206/observations.csv --observations data/clean/driver_archive_20261205/observations.csv --out data/backtests/nr_fundamentals_sensitivity_coverage_20261206
+python -m backend.backtesting.monthly_rubber_benchmark --input data/clean/pink_20261204/tsr20.csv --through 2026-12-04 --out data/backtests/pink_tsr20_monthly_replay_20261206
+python -m scripts.snapshot_rubber_risk --market data/backtests/nr_business_live_20261205/market_series.csv --out data/backtests/rubber_risk_20261206 --shock-pct -5 --shock-pct 0 --shock-pct 5
+python -m unittest discover -s tests -v
+```
+
+90 天随机森林共样本核验可用 `python -m backend.backtesting.forest_forward --out data/backtests/rf_recheck`。已有前瞻记录见 [随机森林候选](docs/forest_forward_90.md)。企业工作台使用原启动命令即可读取当前验证摘要，`--fundamentals` 和 `--forest-forward` 可指定其他经验证的对应目录。

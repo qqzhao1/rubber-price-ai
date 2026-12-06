@@ -249,6 +249,16 @@ async function init() {
     }
     byId("factors-link").hidden=!source.external_factors.length;
     mini("factor-output",source.external_factors);
+    const evidence=source.fundamental_evidence;
+    const archive=evidence?.scope?.strict;
+    if (archive) {
+      byId("fundamental-evidence").hidden=false;
+      mini("fundamental-evidence-detail",Object.entries(archive.groups).map(([group, fields])=>({
+        "因素组":group,"实际回放字段":fields.join("、")," NR 行情截止":evidence.market.through,
+        "该组数据可用日": [...new Set(fields.map((key)=>evidence.available?.[key]?.slice(0,10)).filter(Boolean))].sort().join("、") || "日历特征",
+        "状态":"已观察历史，尚无该模型前瞻签发"})));
+    }
+    byId("rf-forward-evidence").hidden=!evidence?.forest;
     if (source.simulation.length) {
       byId("sim-card").hidden=false;
       mini("simulation-output",source.simulation.map((r)=>({"策略":r.policy,"交易日":r.sessions,
