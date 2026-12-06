@@ -11,6 +11,7 @@ const number = (v, n=0) => v === null || v === undefined || !Number.isFinite(Num
 const pct = (value, digits=1) => value === null || value === undefined || !Number.isFinite(value) ? "—" : number(value, digits) + "%";
 const signed = (value) => value > 0 ? "+" + pct(value) : pct(value);
 let source;
+let familyTrial=[];
 
 function element(tag, content, classes) {
   const node = document.createElement(tag);
@@ -175,6 +176,17 @@ function lab() {
   rows("lab-table",points.map((r)=>[labeled.get(r.method),r.family,number(r.n),number(r.roll_cases),
     number(r.mae_cny_t,1),number(r.rmse_cny_t,1),signed(r.mae_skill_pct)]));
   charts();
+  const trial=product==="nr" ? familyTrial.filter((r)=>Number(r.horizon_days)===h && Number(r.year)===y) : [];
+  byId("family-trial").hidden=!trial.length;
+  rows("family-table",trial.map((r)=>[r.algorithm,r.features,number(r.n),number(r.mae,2),number(r.rmse,2),
+        signed(r.mae_gain_pct),signed(r.mae_vs_nr_only_pct)]));
+  for (const [i, row] of [...byId("family-table").tBodies[0].rows].entries()) {
+    const name=trial[i]?.algorithm;
+    if (!name || name==="naive") continue;
+    const link=element("a",name);
+    link.href="/artifacts/multi-family/"+encodeURIComponent(name)+"_h"+h+".svg";
+    row.cells[0].replaceChildren(link);
+  }
 }
 
 function costs() {
@@ -260,6 +272,21 @@ async function init() {
       mini("factor-replay-output",source.factor_replay);
     }
     forward();lab();costs();risk();activate("overview");market(true);
+    try {
+      const models = await fetch("/api/model-board", {cache:"no-store"});
+      if (models.ok) {
+        const bundle = await models.json();
+        familyTrial=bundle.family_trial ?? [];
+        const eligible=bundle.catalog?.factor_groups ?? [];
+        byId("factor-usage-card").hidden=!eligible.length;
+        const useLabels={strict:"历史回测或签发输入",sensitivity:"仅滞后敏感性",pending:"暂未入模"};
+        mini("factor-usage",eligible.map((r)=>({"来源或分类":r.name,"状态":useLabels[r.status],"证据":r.detail})));
+        window.HomeModels.setup(bundle.board,bundle.catalog);
+        lab();
+      }
+    } catch (failure) {
+      console.error("Model comparison is unavailable",failure);
+    }
   } catch (error) {
     byId("loading").textContent="暂时无法读取结果。请检查本地服务和快照路径。";
     console.error(error);
@@ -271,5 +298,6 @@ document.querySelectorAll("nav button").forEach((button)=>button.addEventListene
 byId("model").addEventListener("change",()=>market(false));
 ["lab-product","lab-year","lab-h","chart-target","chart-family"].forEach((id)=>byId(id).addEventListener("change",lab));
 ["cost-price","cost-volume","cost-change","cost-h"].forEach((id)=>byId(id).addEventListener("input",costs));
+byId("legacy-market-details").addEventListener("toggle",()=>{if(source) market(false);});
 window.addEventListener("resize",()=>{if(source && !byId("overview").hidden) market(false);});
 init();

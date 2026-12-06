@@ -11,8 +11,11 @@ from urllib.parse import unquote, urlsplit
 
 import pandas as pd
 
+from backend.home_board import build_board
 
-STATIC = Path(__file__).resolve().parents[1] / "frontend" / "decision"
+
+ROOT = Path(__file__).resolve().parents[1]
+STATIC = ROOT / "frontend" / "decision"
 HORIZONS = (7, 14, 30, 60, 90)
 ARTIFACT_EXTENSIONS = {".csv", ".html", ".json", ".png", ".svg", ".md"}
 
@@ -71,16 +74,27 @@ def make_handler(options):
     mounts = {"nr": options.business, "nested": options.nested, "price": options.reference,
               "model": options.midterm_path.parent if options.midterm_path else None, "delivery": options.delivery, "calibration": options.calibration,
               "simulation": options.simulation.parent if options.simulation else None,
-              "factor": options.factor_replay.parent if options.factor_replay else None}
+              "factor": options.factor_replay.parent if options.factor_replay else None,
+              "candidates": options.home_candidates, "explain": options.home_explain,
+              "multi-family": options.home_family_trial}
     file_links = {"ledger.csv": options.ledger, "quote.csv": options.quote_template,
-                  "simulation.csv": options.simulation, "factors.csv": options.factor_metrics}
-    assets = {"/": "index.html", "/dashboard.js": "dashboard.js", "/dashboard.css": "dashboard.css"}
+                  "simulation.csv": options.simulation, "factors.csv": options.factor_metrics,
+                  "model-audit.md": ROOT / "docs" / "home_model_audit.md"}
+    assets = {"/": "index.html", "/dashboard.js": "dashboard.js", "/dashboard.css": "dashboard.css",
+              "/home-models.js": "home-models.js"}
 
     class Handler(BaseHTTPRequestHandler):
         def do_GET(self):
             path = unquote(urlsplit(self.path).path)
             if path == "/api/overview":
                 self.send_payload(json.dumps(overview(options), ensure_ascii=False, allow_nan=False).encode(),
+                                  "application/json; charset=utf-8")
+                return
+            if path == "/api/model-board":
+                from backend.model_catalog import build_model_catalog
+                bundle = {"board": build_board(options), "catalog": build_model_catalog(options),
+                          "family_trial": optional_csv(options.home_family_trial / "metrics.csv")}
+                self.send_payload(json.dumps(bundle, ensure_ascii=False, allow_nan=False).encode(),
                                   "application/json; charset=utf-8")
                 return
             if path in assets:
@@ -116,6 +130,11 @@ def parser():
         cmd.add_argument(f"--{name}", required=True, type=Path)
     for name in ("midterm-metrics", "midterm-path", "simulation", "factor-metrics", "factor-replay", "quote-template", "delivery", "calibration"):
         cmd.add_argument(f"--{name}", type=Path)
+    backtests = ROOT / "data" / "backtests"
+    cmd.add_argument("--home-validation", type=Path, default=backtests / "nr_20261203/validation_predictions.csv")
+    cmd.add_argument("--home-candidates", type=Path, default=backtests / "nr_home_portfolio_20261205")
+    cmd.add_argument("--home-explain", type=Path, default=backtests / "nr_lightgbm_90_explain_20261205")
+    cmd.add_argument("--home-family-trial", type=Path, default=backtests / "nr_multi_family_extended_20261206")
     cmd.add_argument("--port", type=int, default=8765)
     return cmd
 

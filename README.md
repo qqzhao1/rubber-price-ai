@@ -99,3 +99,18 @@ python -m unittest discover -s tests -v
 ```
 
 递归输出逐自然日生成。历史非交易日沿用最后一个结算，未来周末延续前一日，其他日期的预测是模型路径。采购回放采用 4 吨/交易日、3 个交易日交期等演示假设，并另列期末库存估值调整。空白 10CV 模板预留业务口径，填完后请保存到忽略目录 `data/` 中。
+
+## 首页多模型专项
+
+首页现并列保留稳健、Naive、多因素 AI 与已回放的融合，默认同时绘制稳健和 AI。当前行情快照和第一次签发记录均可通过台账核对。
+
+从仓库根目录重新计算相同证据时，请使用新输出目录，或保留已有只读回放。
+
+```powershell
+python -m backend.backtesting.portfolio_replay --nested data/backtests/nr_ru_nested_20261205 --delivery data/backtests/nr_ru_delivery_20261205 --out data/backtests/nr_home_portfolio_20261205
+python -m backend.backtesting.lightgbm_explain
+python -m backend.backtesting.multi_family_trial
+python -m unittest discover -s tests -v
+```
+
+首页服务默认从 `nr_home_portfolio_20261205`、`nr_lightgbm_90_explain_20261205` 和 `nr_multi_family_extended_20261206` 读取上述真实生成物。用 `--home-candidates`、`--home-explain` 指定其他对应实验目录时，预测起点必须匹配当前行情锚。用 `--home-family-trial` 可挂载同目标的其他因子实验。详细命令和边界见 [首页模型审计](docs/home_model_audit.md)、[专项验收](docs/workbench_model_comparison.md)、[90 天模型说明](docs/lightgbm_90_explanation.md)、[多算法回放](docs/multi_family_trial.md)。

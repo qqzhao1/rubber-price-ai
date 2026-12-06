@@ -6,6 +6,7 @@
 <link rel="icon" href="data:,">
 <title>天然橡胶采购工作台</title>
 <link rel="stylesheet" href="/dashboard.css">
+<script src="/home-models.js" defer></script>
 <script src="/dashboard.js" defer></script>
 </head>
 <body>
@@ -29,6 +30,35 @@
   <p id="loading" role="status">正在连接本地结果服务</p>
   <section id="overview" class="page" hidden aria-labelledby="page-title">
     <div class="market-grid" id="markets"></div>
+    <section id="model-decision" class="card decision-section" aria-labelledby="decision-title" hidden>
+      <div class="card-head">
+        <div><h2 id="decision-title">未来五期限模型对照</h2>
+          <p>NR 到期收益指数映射参考价。2026 历史回放指标按相同起点比较。</p></div>
+        <div id="term-pills" class="term-pills" aria-label="预测期限"></div>
+      </div>
+      <div id="decision-cards" class="decision-grid" aria-live="polite"></div>
+      <details class="chart-more">
+        <summary>查看全部期限、概率和回测指标</summary>
+        <div class="scroll"><table id="all-terms"><thead><tr><th>期限</th><th>方案</th><th>配置</th><th>元/吨</th><th>涨跌</th>
+        <th>P30 / P50 / P70</th><th>P10–P90</th><th>涨 / 跌 / 震荡</th><th>2026 MAE / RMSE（点）</th><th>方向命中</th>
+        <th>较基准改善</th><th>前瞻</th></tr></thead><tbody></tbody></table></div>
+      </details>
+      <p class="small">方向按 ±1% 划分。分位与概率来自到期历史误差；前瞻校准尚待验收。</p>
+    </section>
+    <div id="home-model-comparison" class="overview-grid comparisons" hidden>
+      <article class="card"><div class="card-head"><div><h2>多模型趋势对比</h2>
+        <p>NR 实际市场与各模型结果，可分别切换未来和历史。</p></div></div><div id="home-compare"></div></article>
+      <article id="focus-card" class="card spotlight-card" hidden>
+        <div class="card-head"><div><h2>90 天直接 LightGBM</h2><p>重点候选 · 保留独立的前瞻记录</p></div></div>
+        <div id="focus-main"></div><div id="focus-contributions"></div>
+        <details class="chart-more"><summary>本配置的完整输入</summary><p id="focus-parameters">待载入模型资料</p><div id="focus-input-detail"></div></details>
+        <div class="links"><a href="/artifacts/explain/h90_replay.svg">实际值与预测值</a>
+        <a href="/artifacts/explain/latest.svg">最新未来节点</a>
+        <a id="focus-contribution-link" href="/artifacts/explain/feature_contribution.svg" hidden>特征贡献</a></div>
+      </article>
+    </div>
+    <details id="legacy-market-details" class="card legacy-market" open>
+      <summary>查看 NR / RU 其他价格口径和存档节点</summary>
     <div class="overview-grid">
       <article class="card">
         <div class="card-head"><div><h2>市场趋势</h2><p>历史官方结算与未来参考估算</p></div>
@@ -50,8 +80,17 @@
       <a class="button" href="/artifacts/price/market_reference.csv" download>下载 CSV</a></div>
       <div class="scroll"><table id="price-table"><thead><tr><th>期限</th><th>到期日</th><th>模型</th><th>元/吨</th><th>涨跌</th><th>P10 / P50 / P90</th><th>状态</th></tr></thead><tbody></tbody></table></div>
     </article>
+    </details>
   </section>
   <section id="lab" class="page" hidden>
+    <article class="card" id="lab-model-comparison" hidden><div class="card-head"><div><h2>NR 同口径模型对比</h2>
+      <p>历史与未来分开，按期限勾选模型。</p></div></div><div id="lab-compare"></div></article>
+    <article class="card" id="algorithm-catalog" hidden>
+      <div class="card-head"><div><h2>算法原理与实际输入</h2><p>公式、训练方式、运行配置与验证证据</p></div>
+      <label>算法<select id="algorithm-choice"></select></label><label>实际配置<select id="algorithm-config"></select></label>
+      <a class="button" href="/files/model-audit.md">下载首页模型审计</a></div>
+      <div id="algorithm-detail"></div><details class="chart-more"><summary>按期限查看实际采用配置</summary><div id="incumbent-details"></div></details>
+    </article>
     <article class="card"><div class="card-head"><div><h2>市场价格水平对比</h2><p>同起点、同目标所选合约，按人民币/吨的 MAE 比较</p></div>
       <label>品种<select id="lab-product"><option>NR</option><option>RU</option></select></label>
       <label>历史折<select id="lab-year"><option>2026</option><option>2025</option></select></label>
@@ -59,6 +98,11 @@
       <div class="scroll"><table id="lab-table"><thead><tr><th>方法</th><th>模型</th><th>样本</th><th>换月</th><th>MAE</th><th>RMSE</th><th>较持平</th></tr></thead><tbody></tbody></table></div>
       <div class="links"><a href="/artifacts/nr/index.html">浏览 NR 各模型图表</a><a href="/artifacts/nested/metrics.csv" download>下载 NR/RU 嵌套指标</a><a href="/artifacts/price/paired_settlement_predictions.csv" download>下载配对预测</a><a id="model-path-link" hidden>多步路径 CSV</a></div>
     </article>
+    <article class="card" id="family-trial" hidden><div class="card-head"><div><h2>仅 NR 与多因素训练对照</h2>
+      <p>沿用上方期限和年份。相同滚动起点、目标和参数，用统一的 Naive 比较。</p></div>
+      <a class="button" href="/artifacts/multi-family/metrics.csv">下载真实回放指标</a></div>
+      <div class="scroll"><table id="family-table"><thead><tr><th>算法</th><th>特征集合</th><th>样本</th><th>MAE（点）</th>
+      <th>RMSE（点）</th><th>较 Naive</th><th>较仅 NR</th></tr></thead><tbody></tbody></table></div></article>
     <article class="card" id="ru-chart-card" hidden><div class="card-head"><div><h2>逐模型回放与未来图</h2><p>按上方品种和期限筛选</p></div><label>口径<select id="chart-target">
       <option value="index_endpoint">到期收益指数</option><option value="index_mean">期间均值</option>
       <option value="selected_settlement_cny_t">所选合约结算价</option></select></label><label>模型<select id="chart-family"></select></label></div>
@@ -70,6 +114,8 @@
     <div class="scroll" id="calibration-output"></div></article>
   </section>
   <section id="factors" class="page" hidden>
+    <article class="card" id="factor-usage-card" hidden><div class="card-head"><div><h2>数据实际用法</h2>
+    <p>运行字段、探索性敏感性和暂未采用的外因分别核对。</p></div></div><div id="factor-usage"></div></article>
     <article class="card"><div class="card-head"><div><h2>因子数据状态</h2><p>采集覆盖与首发时间核验</p></div>
       <a class="button" href="/files/factors.csv" id="factors-link" hidden>下载状态</a></div>
       <div id="factor-output" class="scroll"></div>
